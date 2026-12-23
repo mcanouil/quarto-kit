@@ -136,22 +136,25 @@ function M.furniture(user, defaults, ctx)
   return furniture
 end
 
+--- Answer whether a slot names a field, alone or in a list.
+--- @param slot KitSlot
+--- @param name string Field name
+--- @return boolean
+function M.slot_names(slot, name)
+  if slot.kind == 'fields' then
+    return pandoc.List(slot.value):includes(name)
+  end
+  return slot.kind == 'field' and slot.value == name
+end
+
 --- Answer whether a part names a field in one of its slots, alone or in a list.
 --- @param part table<string, KitSlot>
 --- @param name string Field name
 --- @return boolean
 function M.names_field(part, name)
   for _, slot in ipairs(M.SLOTS) do
-    local value = part[slot]
-    if value.kind == 'field' and value.value == name then
+    if M.slot_names(part[slot], name) then
       return true
-    end
-    if value.kind == 'fields' then
-      for _, field in ipairs(value.value) do
-        if field == name then
-          return true
-        end
-      end
     end
   end
   return false
@@ -299,6 +302,28 @@ local function author_names(meta, et_al)
   return result
 end
 
+--- Answer the content of a slot, with each field of a list resolved on its own
+--- and joined by a space. A field with no content leaves no space.
+--- @param slot KitSlot
+--- @param resolve fun(slot: KitSlot): pandoc.Inlines Content of a slot that is no list
+--- @return pandoc.Inlines
+function M.content(slot, resolve)
+  if slot.kind ~= 'fields' then
+    return resolve(slot)
+  end
+  local joined = pandoc.Inlines({})
+  for _, name in ipairs(slot.value) do
+    local part = resolve({ kind = 'field', value = name })
+    if #part > 0 then
+      if #joined > 0 then
+        joined:insert(pandoc.Space())
+      end
+      joined:extend(part)
+    end
+  end
+  return joined
+end
+
 --- Answer the content of a slot. A field with no value gives empty inlines.
 --- `title`, `subtitle`, `date` and `version` read the metadata key of the
 --- same name; `author` the authors; `event`, `session` and `logo` the
@@ -319,17 +344,7 @@ function M.resolve(slot, meta, settings)
     return slot.value
   end
   if slot.kind == 'fields' then
-    local joined = pandoc.Inlines({})
-    for _, name in ipairs(slot.value) do
-      local part = M.resolve({ kind = 'field', value = name }, meta, settings)
-      if #part > 0 then
-        if #joined > 0 then
-          joined:insert(pandoc.Space())
-        end
-        joined:extend(part)
-      end
-    end
-    return joined
+    return M.content(slot, function(field) return M.resolve(field, meta, settings) end)
   end
   local name = slot.value
   local call = M.FIELDS[name]

@@ -231,4 +231,18 @@ cases['deck-footer-page-outside-right'] = function()
   equal(#warnings_of({ left = page, centre = empty, right = empty }, { number = false }), 0, 'no slide number to place')
 end
 
+cases['deck-references-after-section'] = function()
+  local section = pandoc.Header(1, { pandoc.Emph('Sources') }, pandoc.Attr('sources', { 'dark' }))
+  local refs = pandoc.Div({}, pandoc.Attr('refs'))
+  local header = deck.references_after_section(refs, section, 2)
+  equal(header.level, 2, 'slide level')
+  equal(header.content[1].t, 'Emph', 'title of the section')
+  equal(header.identifier, 'sources-list', 'identifier')
+  equal(table.concat(header.classes, ' '), 'unnumbered unlisted', 'classes')
+  equal(section.identifier, 'sources', 'the section is unchanged')
+  equal(deck.references_after_section(refs, nil, 2), nil, 'no open section')
+  equal(deck.references_after_section(pandoc.Div({}), section, 2), nil, 'another division')
+  equal(deck.references_after_section(pandoc.Header(2, 'A', pandoc.Attr('refs')), section, 2), nil, 'a heading')
+end
+
 return cases

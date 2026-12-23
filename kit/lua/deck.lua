@@ -12,6 +12,11 @@
 --- `deck.scss`, which keys on the classes set here.
 --- Every option reaches this module in a `settings` table from the glue.
 
+local loader = dofile((debug.getinfo(1, 'S').source:match('^@(.*[/\\])') or './') .. 'loader.lua')
+local str = loader.vendor('string')
+local slots = loader.common('slots')
+local text_of = loader.common('context').text
+
 local M = {}
 
 --- @type string Class of a slide that the author sets to the dark scheme.
@@ -178,17 +183,6 @@ function M.shows_on_slide(block)
   return block.t ~= 'Div' or block.classes:find_if(function(class) return OFF_SLIDE_CLASSES[class] end) == nil
 end
 
---- Answer a metadata string, or nil for an empty value.
---- @param value any
---- @return string|nil
-local function text_of(value)
-  if value == nil then
-    return nil
-  end
-  local text = type(value) == 'string' and value or pandoc.utils.stringify(value)
-  return text ~= '' and text or nil
-end
-
 --- Answer the heading that ends a deck with no content on its slide, or nil.
 --- @param blocks pandoc.Blocks Blocks of the deck
 --- @return pandoc.Header|nil
@@ -227,6 +221,22 @@ function M.references_slide(doc, title, id, slide_level)
     return pandoc.Blocks({ refs })
   end
   return pandoc.Blocks({ pandoc.Header(slide_level, title, pandoc.Attr(id, { 'unnumbered', 'unlisted' })), refs })
+end
+
+--- Answer the heading of the slide that takes the bibliography of a section.
+--- Quarto shrinks the slide that holds the `refs` division, so a division that
+--- follows a section heading gets a slide of its own, with the title of the
+--- section. The glue inserts the heading before the division.
+--- @param block pandoc.Block Block that the glue visits
+--- @param open_section pandoc.Header|nil Section heading whose slide is still open, nil on another slide
+--- @param slide_level integer Slide level of the deck
+--- @return pandoc.Header|nil Heading, or nil when the block needs none
+function M.references_after_section(block, open_section, slide_level)
+  if open_section == nil or block.t ~= 'Div' or block.identifier ~= 'refs' then
+    return nil
+  end
+  return pandoc.Header(slide_level, open_section.content:clone(),
+    pandoc.Attr(open_section.identifier .. '-list', { 'unnumbered', 'unlisted' }))
 end
 
 --- Answer the text of a section number.
@@ -314,24 +324,6 @@ function M.section_slide(header, index, settings)
     end
   end
   return blocks
-end
-
---- Answer whether a slot names a field, alone or in a list.
---- @param slot table Slot from `slots.furniture`
---- @param name string Field name
---- @return boolean
-local function names_field(slot, name)
-  if slot.kind == 'field' then
-    return slot.value == name
-  end
-  if slot.kind == 'fields' then
-    for _, field in ipairs(slot.value) do
-      if field == name then
-        return true
-      end
-    end
-  end
-  return false
 end
 
 --- Answer the content of one footer field: `page` and `chapter` are empty,
@@ -430,14 +422,14 @@ function M.footer(furniture, logo, settings, ctx)
   assert(type(settings) == 'table' and type(settings.resolve) == 'function',
     'deck.footer: give settings.resolve, the function that answers the content of a slot.')
   local footer = furniture.footer
-  local page = names_field(footer.right, 'page')
+  local page = slots.slot_names(footer.right, 'page')
   local inlines = pandoc.Inlines({})
   for _, name in ipairs(M.SLOTS) do
     local slot = footer[name]
     if name == 'centre' and settings.own ~= nil and #settings.own > 0 then
       slot = { kind = 'text', value = settings.own }
     end
-    if name ~= 'right' and settings.number ~= false and names_field(slot, 'page') then
+    if name ~= 'right' and settings.number ~= false and slots.slot_names(slot, 'page') then
       warn_page(name, ctx)
     end
     local classes = { 'kit-slot', 'kit-slot-' .. name }
@@ -475,10 +467,7 @@ end
 --- @param text string
 --- @return pandoc.MetaInlines
 local function attribute_meta(text)
-  local escaped = text:gsub('[&<>"\']', {
-    ['&'] = '&amp;', ['<'] = '&lt;', ['>'] = '&gt;', ['"'] = '&quot;', ["'"] = '&#39;',
-  })
-  return pandoc.MetaInlines({ pandoc.RawInline('html', escaped) })
+  return pandoc.MetaInlines({ pandoc.RawInline('html', str.escape_html(text)) })
 end
 
 --- @type string[] Author marks, in order, with the label of each.

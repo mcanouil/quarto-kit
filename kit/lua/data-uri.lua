@@ -65,4 +65,14 @@ function M.encode(path, what)
   return 'data:' .. mime .. ';base64,' .. quarto.base64.encode(M.read(path, what))
 end
 
+--- Answer SVG markup as a CSS `url()` value, for a mask or an image.
+--- @param markup string SVG markup
+--- @return string CSS value, such as `url("data:image/svg+xml,...")`
+function M.svg_url(markup)
+  local encoded = markup:gsub('[^%w%-%._~/:=,]', function(char)
+    return string.format('%%%02X', char:byte())
+  end)
+  return 'url("data:image/svg+xml,' .. encoded .. '")'
+end
+
 return M

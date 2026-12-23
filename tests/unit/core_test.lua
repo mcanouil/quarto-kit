@@ -128,4 +128,9 @@ cases['context-guard-keeps-every-result'] = function()
   equal(select('#', helpers.ctx().guard(function() return nil, false end)()), 2, 'a first result of nil')
 end
 
+cases['data-uri-svg-url'] = function()
+  equal(loader.common('data-uri').svg_url('<svg fill="#000" d="M0 0,1"/>\n'),
+    'url("data:image/svg+xml,%3Csvg%20fill=%22%23000%22%20d=%22M0%200,1%22/%3E%0A")', 'escaped markup')
+end
+
 return cases
