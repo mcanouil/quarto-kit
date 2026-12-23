@@ -1,13 +1,13 @@
 cff-version: 1.2.0
-title: "%%title%%"
+title: "Quarto Kit"
 message: "If you use this project, please cite it as below."
 type: software
 authors:
-  - family-names: "%%family_names%%"
-    given-names: "%%given_names%%"
-    orcid: "%%orcid%%"
-repository-code: "https://github.com/%%github_org%%/%%name%%"
-url: "%%site_url%%"
+  - family-names: "Canouil"
+    given-names: "Mickaël"
+    orcid: "https://orcid.org/0000-0002-3396-4549"
+repository-code: "https://github.com/mcanouil/quarto-kit"
+url: "https://m.canouil.dev/quarto-kit/"
 license: MIT
-date-released: "%%date%%"
+date-released: "2026-12-23"
 version: 0.0.0
