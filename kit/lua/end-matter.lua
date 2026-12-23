@@ -17,6 +17,7 @@
 local loader = dofile((debug.getinfo(1, 'S').source:match('^@(.*[/\\])') or './') .. 'loader.lua')
 local authors = loader.common('authors')
 local escape = loader.common('escape')
+local text_of = loader.common('context').text
 
 local M = {}
 
@@ -55,16 +56,6 @@ local UPPER_KEYS = { doi = 'DOI', url = 'URL', isbn = 'ISBN', issn = 'ISSN', pmc
 --- @type table<string, boolean> Keys of `citation` that are not CSL fields.
 local SKIP_KEYS = { ['id'] = true, ['pdf-url'] = true, ['abstract-url'] = true, ['eissn'] = true }
 
---- Answer a metadata value as text.
---- @param value any
---- @return string Text, empty for nil
-local function text(value)
-  if value == nil then
-    return ''
-  end
-  return type(value) == 'string' and value or pandoc.utils.stringify(value)
-end
-
 --- Answer a metadata value as inlines.
 --- @param value any
 --- @return pandoc.Inlines
@@ -75,7 +66,7 @@ local function to_inlines(value)
   elseif kind == 'Blocks' then
     return pandoc.utils.blocks_to_inlines(value)
   end
-  return pandoc.Inlines(text(value))
+  return pandoc.Inlines(text_of(value) or '')
 end
 
 --- Answer the text of one funding source or recipient, as Quarto normalises
@@ -86,9 +77,9 @@ local function funder_text(entry)
   if entry.name ~= nil then
     return authors.name_of(entry)
   elseif entry.institution ~= nil then
-    return text(entry.institution.name or entry.institution)
+    return text_of(entry.institution.name or entry.institution) or ''
   end
-  return text(entry.text)
+  return text_of(entry.text) or ''
 end
 
 --- Join the texts of a list of sources or recipients, or answer nil.
@@ -114,7 +105,7 @@ function M.funding(meta, ctx)
   local blocks = pandoc.Blocks({})
   local items = {}
   for _, group in ipairs(meta.funding or {}) do
-    if text(group.statement) ~= '' then
+    if text_of(group.statement) then
       blocks:insert(pandoc.Para(to_inlines(group.statement)))
     end
     for _, award in ipairs(group.awards or {}) do
@@ -123,8 +114,8 @@ function M.funding(meta, ctx)
       if source ~= nil then
         parts[#parts + 1] = source
       end
-      if text(award.id) ~= '' then
-        parts[#parts + 1] = '(' .. text(award.id) .. ')'
+      if text_of(award.id) then
+        parts[#parts + 1] = '(' .. text_of(award.id) .. ')'
       end
       local line = table.concat(parts, ' ')
       if recipients ~= nil then
@@ -210,32 +201,55 @@ local function csl_names(value)
   return #names > 0 and names or nil
 end
 
---- Answer a CSL date from a map with `date-parts`, or from an ISO date.
+--- Answer the year, the month and the day of an ISO date: `YYYY`, `YYYY-MM`
+--- or `YYYY-MM-DD`, with or without a time.
+--- @param value string
+--- @return integer[] Parts, empty when the value is no ISO date
+local function iso_parts(value)
+  local date = value:gsub('[T ]%d%d:.*$', '')
+  local year, rest = date:match('^(%d%d%d%d)(.*)$')
+  local month, day = (rest or ''):match('^%-(%d%d?)%-(%d%d?)$')
+  month = month or (rest or ''):match('^%-(%d%d?)$')
+  local parts = { tonumber(year), tonumber(month), tonumber(day) }
+  if year == nil or (rest ~= '' and month == nil) or (parts[2] or 1) > 12 or (parts[3] or 1) > 31 then
+    return {}
+  end
+  return parts
+end
+
+--- Answer a CSL date from a map with `date-parts`, or from an ISO date. Any
+--- other text warns and gives no date, because its numbers have no known order.
 --- @param value any
+--- @param key string Key of the date, for the message
+--- @param ctx KitContext
 --- @return table|nil
-local function csl_date(value)
-  local parts = {}
+local function csl_date(value, key, ctx)
+  local parts, written = {}, value
   if pandoc.utils.type(value) == 'table' and value['date-parts'] ~= nil then
     for _, part in ipairs(value['date-parts'][1] or {}) do
       parts[#parts + 1] = tonumber(pandoc.utils.stringify(part))
     end
+    written = value.raw or value.literal
   else
-    for part in pandoc.utils.stringify(value):gmatch('%d+') do
-      parts[#parts + 1] = tonumber(part)
-      if #parts == 3 then
-        break
-      end
-    end
+    parts = iso_parts(text_of(value) or '')
   end
-  return #parts > 0 and { ['date-parts'] = { parts } } or nil
+  if #parts > 0 then
+    return { ['date-parts'] = { parts } }
+  end
+  if text_of(written) then
+    ctx.warn(string.format('the date "%s" of the citation (%s) is not an ISO date, so the entry leaves it out; '
+      .. 'use YYYY, YYYY-MM or YYYY-MM-DD.', text_of(written), key))
+  end
+  return nil
 end
 
 --- Answer the CSL item of the page: the keys of `citation`, with the title,
---- the authors, the language, the DOI and the abstract of the page where
---- `citation` has none.
+--- the authors, the date, the language, the DOI and the abstract of the page
+--- where `citation` has none.
 --- @param meta table Document metadata
+--- @param ctx KitContext
 --- @return table|nil Nil when `citation` is absent or false
-function M.citation_item(meta)
+function M.citation_item(meta, ctx)
   local citation = meta.citation
   if citation == nil or citation == false then
     return nil
@@ -248,7 +262,7 @@ function M.citation_item(meta)
     if NAME_KEYS[key] then
       item[key] = csl_names(value)
     elseif DATE_KEYS[key] then
-      item[key] = csl_date(value)
+      item[key] = csl_date(value, key, ctx)
     elseif not SKIP_KEYS[key] then
       item[UPPER_KEYS[key:lower()] or key] = plain(value)
     end
@@ -259,6 +273,9 @@ function M.citation_item(meta)
   end
   if item.author == nil then
     item.author = csl_names(meta['by-author'] or {})
+  end
+  if citation.issued == nil and meta.date ~= nil then
+    item.issued = csl_date(meta.date, 'date', ctx)
   end
   if item.language == nil and meta.lang ~= nil then
     item.language = pandoc.utils.stringify(meta.lang)
@@ -276,11 +293,12 @@ function M.citation_item(meta)
 end
 
 --- Answer the "cite as" entry of the page, formatted by citeproc with the
---- page `csl`. A number or a label in the margin of the entry is left out.
+--- page `csl` in the language of the page. A number or a label in the margin of the entry is left out.
 --- @param meta table Document metadata
+--- @param ctx KitContext
 --- @return pandoc.Inlines|nil Nil when the page has no citation
-function M.citation(meta)
-  local item = M.citation_item(meta)
+function M.citation(meta, ctx)
+  local item = M.citation_item(meta, ctx)
   if item == nil then
     return nil
   end
@@ -288,6 +306,7 @@ function M.citation(meta)
   if meta.csl ~= nil then
     doc.meta.csl = meta.csl
   end
+  doc.meta.lang = meta.lang
   local entry
   pandoc.utils.citeproc(doc).blocks:walk({
     Div = function(div)
@@ -407,7 +426,7 @@ function M.blocks(meta, format, settings, ctx)
     end
   end
   if settings.citation ~= false and format ~= 'html' then
-    local entry = M.citation(meta)
+    local entry = M.citation(meta, ctx)
     if entry ~= nil and format == 'typst' then
       blocks:extend(citation_typst(entry, settings, ctx))
     elseif entry ~= nil then

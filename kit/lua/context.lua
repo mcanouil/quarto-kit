@@ -10,6 +10,11 @@
 --- so `error` neither raises nor stops a render. `stop` raises with `assert`,
 --- which unwinds to the caller, and `guard` turns the raised error into a
 --- message and a non-zero exit at the filter boundary.
+--- The module also reads the metadata of a document: `text` answers a value
+--- as text, and `in_site` tells a page of a website or a book.
+
+local loader = dofile((debug.getinfo(1, 'S').source:match('^@(.*[/\\])') or './') .. 'loader.lua')
+local engine = loader.vendor('engine')
 
 --- @class KitLabels
 --- @field get fun(key: string): string
@@ -23,6 +28,27 @@
 --- @field guard fun(fn: function): function Turns a raised error into `stop`.
 
 local M = {}
+
+--- Answer a metadata value as text, or nil when it is unset or empty.
+--- @param value any
+--- @return string|nil
+function M.text(value)
+  if value == nil then
+    return nil
+  end
+  local text = pandoc.utils.stringify(value)
+  return text ~= '' and text or nil
+end
+
+--- Answer whether a page is part of a website or a book. Quarto 1 keeps the
+--- `website` map out of the document metadata, and for a page from the freeze
+--- cache `QUARTO_EXECUTE_INFO` is unset or names another page. The kind of the
+--- project then comes from `_quarto.yml`.
+--- @param meta table Document metadata
+--- @return boolean
+function M.in_site(meta)
+  return meta.book ~= nil or engine.project_kind(meta) ~= nil
+end
 
 --- Create the context of an extension.
 --- @param spec { name: string, labels: KitLabels|nil }
@@ -61,12 +87,12 @@ function M.new(spec)
 
   function ctx.guard(fn)
     return function(...)
-      local ok, result = pcall(fn, ...)
-      if not ok then
-        io.stderr:write(prefixed(result), '\n')
+      local results = table.pack(pcall(fn, ...))
+      if not results[1] then
+        io.stderr:write(prefixed(results[2]), '\n')
         os.exit(1)
       end
-      return result
+      return table.unpack(results, 2, results.n)
     end
   end
 

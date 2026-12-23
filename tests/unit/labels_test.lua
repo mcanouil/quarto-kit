@@ -38,4 +38,67 @@ cases['labels-region-falls-back-to-language'] = function()
   equal(fr.get('kit-chapter') == english.get('kit-chapter'), false, 'the label is English')
 end
 
+--- Run a function with the document that Quarto gives a filter.
+--- @param lang string|nil Document language
+--- @param language table<string, any> Language table of Quarto
+--- @param run fun(reads: { count: integer })
+local function with_document(lang, language, run)
+  local before = quarto
+  local reads = { count = 0 }
+  quarto = {
+    metadata = {
+      get = function(key)
+        equal(key, 'lang', 'metadata key')
+        reads.count = reads.count + 1
+        return lang and pandoc.Inlines(lang) or nil
+      end,
+    },
+    doc = { language = language },
+  }
+  local ok, err = pcall(run, reads)
+  quarto = before
+  assert(ok, err)
+end
+
+cases['labels-lazy-reads-language-once'] = function()
+  local french = labels.load({ loader.common_dir() }, 'fr')
+  with_document('fr', {}, function(reads)
+    local lazy = labels.lazy({ loader.common_dir() })
+    equal(reads.count, 0, 'nothing read before the first use')
+    equal(lazy.get('kit-chapter'), french.get('kit-chapter'), 'label of the document language')
+    lazy.get('kit-part')
+    lazy.all()
+    equal(reads.count, 1, 'language read once')
+  end)
+end
+
+cases['labels-lazy-document-language-wins'] = function()
+  with_document(nil, { ['kit-chapter'] = 'Module', ['kit-part'] = { nested = 'x' } }, function()
+    local lazy = labels.lazy({ loader.common_dir() })
+    local english = labels.load({ loader.common_dir() }, nil)
+    equal(lazy.get('kit-chapter'), 'Module', 'replaced label')
+    equal(lazy.all()['kit-chapter'], 'Module', 'replaced label in the list')
+    equal(lazy.get('kit-part'), english.get('kit-part'), 'a map is no label')
+  end)
+end
+
+cases['labels-typst-takes-quarto-labels'] = function()
+  local language = { ['section-title-abstract'] = 'Samenvatting', ['title-block-keywords'] = 'Trefwoorden' }
+  with_document('nl', language, function()
+    local lazy = labels.lazy({ loader.common_dir() })
+    local typst = labels.typst(lazy, { labels = { abstract = pandoc.Inlines('In short') } })
+    equal(typst['kit-abstract'], 'In short', 'abstract-title of the document')
+    equal(typst['kit-keywords'], 'Trefwoorden', 'label of Quarto')
+    equal(typst['kit-chapter'], lazy.get('kit-chapter'), 'other label')
+  end)
+end
+
+cases['labels-typst-document-label-wins'] = function()
+  with_document('en', { ['kit-abstract'] = 'Own' }, function()
+    local lazy = labels.lazy({ loader.common_dir() })
+    equal(labels.typst(lazy, { labels = { abstract = 'In short' } })['kit-abstract'], 'Own', 'kit label of the document')
+    equal(labels.typst(lazy, {})['kit-keywords'], lazy.get('kit-keywords'), 'no Quarto label')
+  end)
+end
+
 return cases

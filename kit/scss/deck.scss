@@ -497,6 +497,55 @@ html.print-pdf .reveal .pdf-page > .footer.kit-footer {
   position: absolute;
 }
 
+// A slide with more than one page: its box grows with the pages, the padding of
+// the slide repeats on each page, and the footer sits on the first one. The
+// `!important` flags beat the print rules of Reveal.js.
+html.print-pdf .reveal .slides .pdf-page.kit-flow {
+  height: auto !important;
+  min-height: var(--kit-page-height);
+  overflow: visible;
+
+  > section {
+    position: relative !important;
+    top: 0 !important;
+    padding-block: 36px 56px !important;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  > .footer.kit-footer {
+    top: calc(var(--kit-page-height) - 14px);
+    bottom: auto;
+    transform: translateY(-100%);
+  }
+
+  .kit-table-scroll {
+    overflow: visible;
+  }
+
+  // The print styles of quarto-revealjs-a11y keep a table on one page.
+  :is(table, .columns, .column, .kit-table-scroll) {
+    break-inside: auto !important;
+  }
+
+  h2,
+  tr {
+    break-inside: avoid;
+  }
+}
+
+.reveal .slides section.kit-measuring,
+.reveal .slides section.kit-measuring * {
+  transition: none !important;
+}
+
+// A table with too many rows for its slide: `deck.js` makes its text smaller,
+// and its rows closer.
+.reveal .slides section table.kit-table-fitted :is(th, td) {
+  padding-block: 0.15em;
+  line-height: 1.25;
+}
+
 html.print-pdf .reveal .pdf-page .footer.kit-footer .kit-slot-page {
   padding-right: 0;
 }

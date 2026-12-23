@@ -114,4 +114,16 @@ cases['terminal-css-identifier'] = function()
   equal(terminal.css_identifier('-2x'), '-\\32 x', 'dash and digit')
 end
 
+cases['terminal-prompt-start-from'] = function()
+  local ctx = helpers.ctx()
+  local function css(start)
+    local code = block('$ ls\nfile\n$ pwd', nil, 'shell')
+    code.attributes.startFrom = start
+    return terminal.html(terminal.parse(code, ctx), { block = code, index = 1 }).css
+  end
+  contains(css('10'), '#shell-10::before', 'first line')
+  contains(css('10'), '#shell-12::before', 'third line')
+  contains(css('ten'), '#shell-1::before', 'Pandoc starts at 1 when the value is no number')
+end
+
 return cases

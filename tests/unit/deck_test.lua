@@ -111,7 +111,7 @@ cases['deck-footer-slots'] = function()
     right = { kind = 'fields', value = { 'rights', 'page', 'logo' } },
   } }
   local resolve = function(slot) return pandoc.Inlines(slot.value == 'title' and 'Deck' or 'CC BY') end
-  local inlines, page = deck.footer(furniture, '<img class="kit-logo-light">', { resolve = resolve })
+  local inlines, page = deck.footer(furniture, '<img class="kit-logo-light">', { resolve = resolve }, (helpers.ctx()))
   local html = render(inlines)
   equal(page, true, 'right slot names page')
   contains(html, '<span class="kit-slot kit-slot-left">Deck</span>', 'left')
@@ -129,7 +129,7 @@ cases['deck-footer-own-text-number-off'] = function()
     resolve = function() return pandoc.Inlines({}) end,
     own = pandoc.Inlines('Own'),
     number = false,
-  })
+  }, (helpers.ctx()))
   local html = render(inlines)
   contains(html, '<span class="kit-slot kit-slot-centre">Own</span>', 'own text in the centre')
   contains(html, '<span class="kit-slot kit-slot-right"></span>', 'no page room when the number is off')
@@ -212,6 +212,37 @@ cases['deck-title-slide-bad-background'] = function()
   local ctx = helpers.ctx(LABELS)
   raises(function() deck.title_slide({}, { background = 'stripes' }, ctx) end,
     '[test] unknown title slide background "stripes"; use flat, ground.', 'bad background')
+end
+
+cases['deck-footer-page-outside-right'] = function()
+  local function warnings_of(footer, settings)
+    local ctx, warnings = helpers.ctx()
+    settings.resolve = function() return pandoc.Inlines({}) end
+    deck.footer({ footer = footer }, nil, settings, ctx)
+    return warnings
+  end
+  local empty, page = { kind = 'empty' }, { kind = 'field', value = 'page' }
+  local warnings = warnings_of({ left = { kind = 'fields', value = { 'title', 'page' } }, centre = empty, right = empty }, {})
+  equal(#warnings, 1, 'one warning')
+  contains(warnings[1], 'footer.left', 'the warning names the slot')
+  contains(warnings_of({ left = empty, centre = page, right = page }, {})[1], 'footer.centre', 'centre slot')
+  equal(#warnings_of({ left = empty, centre = empty, right = page }, {}), 0, 'right slot')
+  equal(#warnings_of({ left = empty, centre = page, right = empty }, { own = pandoc.Inlines('Own') }), 0, 'own text replaces the slot')
+  equal(#warnings_of({ left = page, centre = empty, right = empty }, { number = false }), 0, 'no slide number to place')
+end
+
+cases['deck-references-after-section'] = function()
+  local section = pandoc.Header(1, { pandoc.Emph('Sources') }, pandoc.Attr('sources', { 'dark' }))
+  local refs = pandoc.Div({}, pandoc.Attr('refs'))
+  local header = deck.references_after_section(refs, section, 2)
+  equal(header.level, 2, 'slide level')
+  equal(header.content[1].t, 'Emph', 'title of the section')
+  equal(header.identifier, 'sources-list', 'identifier')
+  equal(table.concat(header.classes, ' '), 'unnumbered unlisted', 'classes')
+  equal(section.identifier, 'sources', 'the section is unchanged')
+  equal(deck.references_after_section(refs, nil, 2), nil, 'no open section')
+  equal(deck.references_after_section(pandoc.Div({}), section, 2), nil, 'another division')
+  equal(deck.references_after_section(pandoc.Header(2, 'A', pandoc.Attr('refs')), section, 2), nil, 'a heading')
 end
 
 return cases

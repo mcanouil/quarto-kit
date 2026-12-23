@@ -17,7 +17,7 @@ $if(kit-title-block)$
 $if(kit-title-block.motif)$
 <div class="kit-title-motif" aria-hidden="true">$kit-title-block.motif$</div>
 $endif$
-<div class="kit-title-text quarto-title"$if(kit-title-block.region)$ role="region" aria-labelledby="kit-title"$endif$>
+<div class="kit-title-text quarto-title"$if(kit-title-block.region)$$if(title)$ role="region" aria-labelledby="kit-title"$endif$$endif$>
 $if(kit-title-block.motif)$
 <span class="kit-motif-clear" aria-hidden="true"></span>
 $endif$

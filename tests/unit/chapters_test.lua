@@ -136,4 +136,59 @@ cases['chapters-toc-depth'] = function()
   raises(function() chapters.toc_depth({ ['chapter-toc-depth'] = '1.5' }, ctx) end, 'not valid', 'fraction')
 end
 
+cases['chapters-intro-drops-notes'] = function()
+  local blocks = doc('# One\n\nFirst^[A note.] [span]{#mark} *deep^[Again.]*. Second.\n')
+  local text = typst(chapters.mark_chapters(blocks))
+  local intro = text:match('#kit%-chapter%-intro%.update%(%[(.-)%]%)\n')
+  equal(intro:find('footnote', 1, true), nil, 'no note in the introduction')
+  equal(intro:find('<mark>', 1, true), nil, 'no identifier in the introduction')
+  equal(select(2, text:gsub('#footnote', '')), 2, 'the paragraph keeps its notes')
+  equal(select(2, text:gsub('<mark>', '')), 1, 'the paragraph keeps its identifier')
+end
+
+cases['chapters-intro-sentence-end'] = function()
+  local function intro(text)
+    return pandoc.utils.stringify(chapters.intro(doc('# One\n\n' .. text .. '\n'), 1))
+  end
+  equal(intro('Made in the U.S. today. Next.'), 'Made in the U.S. today.', 'initials end no sentence')
+  equal(intro('*It works. It is fast.* Next.'), 'It works.', 'a sentence that ends inside emphasis')
+  equal(intro('A **[bold *link*.](https://example.com)** Next.'), 'A bold link.', 'a sentence that ends inside nested marks')
+end
+
+--- Install a `quarto` stub that reads the markers of `book_item`.
+local function stub_book()
+  quarto = quarto or {}
+  quarto.base64 = { decode = function(encoded) return (encoded:gsub('_', '"')) end }
+  quarto.json = { decode = pandoc.json.decode }
+end
+
+--- Answer the marker that Quarto writes before a book item.
+local function book_item(kind)
+  return pandoc.RawBlock('html', '<!-- quarto-file-metadata: {_bookItemType_:_' .. kind .. '_} -->')
+end
+
+cases['chapters-number-appendices'] = function()
+  stub_book()
+  local blocks = pandoc.Blocks({
+    book_item('chapter'), pandoc.Header(1, 'One'),
+    pandoc.Div({ book_item('appendix'), pandoc.Header(1, 'Appendices') }, { class = 'quarto-book-part' }),
+    book_item('appendix'), pandoc.Header(1, 'Data'),
+  })
+  local result = chapters.number_appendices(blocks)
+  local text = typst(result)
+  equal(select(2, text:gsub('#kit%-part%.update%("appendix"%)', '')), 1, 'the appendices start once')
+  contains(text, '#set heading(numbering: "A.1")', 'numbering')
+  contains(result[3].content[1].text, '#counter(heading).update(0)', 'the start is inside the part divider')
+end
+
+cases['chapters-number-appendices-no-divider'] = function()
+  stub_book()
+  local result = chapters.number_appendices(pandoc.Blocks({ book_item('appendix'), pandoc.Header(1, 'Data') }))
+  contains(result[1].text, '#counter(heading).update(0)', 'the start is before the marker')
+end
+
+cases['chapters-number-appendices-no-book'] = function()
+  equal(chapters.number_appendices(doc('# One\n')), nil, 'a single document')
+end
+
 return cases

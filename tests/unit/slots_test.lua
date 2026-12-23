@@ -66,4 +66,26 @@ cases['slots-copyright-licence'] = function()
   equal(#slots.rights({}), 0, 'no rights')
 end
 
+cases['slots-false-is-empty'] = function()
+  local furniture = slots.furniture({ footer = { left = false } }, DEFAULTS, (helpers.ctx()))
+  equal(furniture.footer.left.kind, 'empty', 'false empties a slot')
+end
+
+cases['slots-slot-names'] = function()
+  equal(slots.slot_names({ kind = 'field', value = 'page' }, 'page'), true, 'field')
+  equal(slots.slot_names({ kind = 'fields', value = { 'title', 'page' } }, 'page'), true, 'list')
+  equal(slots.slot_names({ kind = 'field', value = 'title' }, 'page'), false, 'another field')
+  equal(slots.slot_names({ kind = 'text', value = pandoc.Inlines('page') }, 'page'), false, 'text')
+  equal(slots.slot_names({ kind = 'empty' }, 'page'), false, 'empty')
+end
+
+cases['slots-content-joins-fields'] = function()
+  local function resolve(slot)
+    return slot.value == 'date' and pandoc.Inlines({}) or pandoc.Inlines('<' .. slot.value .. '>')
+  end
+  local content = slots.content({ kind = 'fields', value = { 'title', 'date', 'page' } }, resolve)
+  equal(pandoc.utils.stringify(content), '<title> <page>', 'empty field left out')
+  equal(pandoc.utils.stringify(slots.content({ kind = 'field', value = 'title' }, resolve)), '<title>', 'one field')
+end
+
 return cases

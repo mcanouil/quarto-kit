@@ -10,6 +10,9 @@
 --- the title block instead. Run it after the Quarto filters, when the headings
 --- carry their numbers.
 
+local loader = dofile((debug.getinfo(1, 'S').source:match('^@(.*[/\\])') or './') .. 'loader.lua')
+local str = loader.vendor('string')
+
 local M = {}
 
 --- @type string Class of the span that holds the number of a heading.
@@ -43,13 +46,6 @@ local function opens_chapter(block)
     and not block.classes:includes('unnumbered')
     and not block.classes:includes('references')
     and number_of(block) ~= nil
-end
-
---- Escape text for HTML text or an attribute value.
---- @param text string
---- @return string
-local function escape_html(text)
-  return (text:gsub('&', '&amp;'):gsub('"', '&quot;'):gsub('<', '&lt;'):gsub('>', '&gt;'))
 end
 
 --- Answer the HTML of some inlines.
@@ -109,14 +105,14 @@ function M.html(entries, label, id, chapter_name)
   local items = {}
   for _, entry in ipairs(entries) do
     items[#items + 1] = string.format('<li class="kit-chapter-contents-level-%d"><a href="#%s">%s</a></li>',
-      entry.level, escape_html(entry.id), inline_html(entry.content))
+      entry.level, str.escape_html(entry.id), inline_html(entry.content))
   end
   local name = chapter_name
-    and string.format('aria-label="%s"', escape_html(label .. ', ' .. chapter_name))
-    or string.format('aria-labelledby="%s"', escape_html(id))
+    and string.format('aria-label="%s"', str.escape_html(label .. ', ' .. chapter_name))
+    or string.format('aria-labelledby="%s"', str.escape_html(id))
   return table.concat({
     string.format('<nav class="kit-chapter-contents" %s>', name),
-    string.format('<p class="kit-chapter-contents-title" id="%s">%s</p>', escape_html(id), escape_html(label)),
+    string.format('<p class="kit-chapter-contents-title" id="%s">%s</p>', str.escape_html(id), str.escape_html(label)),
     '<ol>', table.concat(items), '</ol>',
     '</nav>',
   })

@@ -48,21 +48,21 @@
   if link { std.link("https://orcid.org/" + id, badge) } else { badge }
 }
 
-// Answer the envelope mark of the corresponding author, drawn as an artefact.
-#let kit-envelope-mark() = {
-  let line = 0.5pt + kit-paint("ink")
-  pdf.artifact(box(
-    width: 0.9em,
-    height: 0.62em,
-    baseline: 0.05em,
-    stroke: line,
-    radius: 0.5pt,
-    place(top + left, polygon(stroke: line, (0em, 0em), (0.45em, 0.36em), (0.9em, 0em))),
-  ))
+// Answer the envelope mark of the corresponding author.
+// - alt: alternative text, or none for an artefact beside a text that says the
+//   same.
+#let kit-envelope-mark(alt: none) = {
+  let svg = (
+    "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 12.4' fill='none' stroke='" + kit-paint("ink").to-hex() + "'>"
+      + "<rect x='0.5' y='0.5' width='17' height='11.4' rx='1'/><path d='M0.5 0.5 9 7.7 17.5 0.5'/></svg>"
+  )
+  let picture = box(height: 0.62em, baseline: 0.05em, image(bytes(svg), format: "svg", alt: alt))
+  if alt == none { pdf.artifact(picture) } else { picture }
 }
 
 // Answer the visible sign of a mark: `corresponding`, `equal` or `deceased`.
-#let kit-author-sign(mark) = if mark == "corresponding" { kit-envelope-mark() } else if mark == "equal" { [\*] } else { sym.dagger }
+// - alt: alternative text of the envelope, or none for an artefact.
+#let kit-author-sign(mark, alt: none) = if mark == "corresponding" { kit-envelope-mark(alt: alt) } else if mark == "equal" { [\*] } else { sym.dagger }
 
 // Answer the round photo of an author; with no alt text it is an artefact.
 // - photo: dictionary with data (bytes), format and alt.
@@ -78,11 +78,13 @@
   if photo.alt == none { pdf.artifact(picture) } else { picture }
 }
 
-// Answer one affiliation as one line: name, department, city and country.
+// Answer one affiliation as one line: name, department, city and country. The
+// name links to the URL of the affiliation.
 // - places: false for the name only.
 #let kit-affiliation-line(affiliation, places: true) = {
-  if not places { return affiliation.name }
-  (affiliation.name, affiliation.department, affiliation.city, affiliation.country).filter(it => it != none).join(", ")
+  let name = if affiliation.url != none { link(affiliation.url, affiliation.name) } else { affiliation.name }
+  if not places { return name }
+  (name, affiliation.department, affiliation.city, affiliation.country).filter(it => it != none).join(", ")
 }
 
 // Answer one author.
@@ -94,7 +96,7 @@
   let muted(content) = text(size: 0.85em, fill: kit-paint("muted"), content)
   let name = text(weight: "bold", if author.url != none { link(author.url, author.name) } else { author.name })
   let marked = ("corresponding", "equal", "deceased").filter(mark => author.marks.at(mark) != none)
-  let marks = if settings.marks == true { marked.map(kit-author-sign) } else { () }
+  let marks = if settings.marks == true { marked.map(mark => kit-author-sign(mark, alt: author.marks.at(mark))) } else { () }
   let mark-text = if settings.marks == "text" and marked.len() > 0 { muted(marked.map(mark => author.marks.at(mark)).join(", ")) }
   let orcid-alt = if settings.orcid-alt == none { auto } else { settings.orcid-alt.replace("{name}", author.name) }
   let orcid = if author.orcid != none { kit-orcid-badge(author.orcid, link: settings.orcid-link, alt: orcid-alt) }

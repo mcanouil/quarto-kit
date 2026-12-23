@@ -33,12 +33,55 @@ main :is(img, video, svg[viewBox]) {
   height: auto;
 }
 
-// A box with `overflow-x: auto` alone also scrolls down, and the hidden copy of
+// Quarto keeps a cross-reference on one line (`.quarto-xref`), so a reference to
+// a long title makes the page wider than a phone (WCAG 1.4.10).
+main a.quarto-xref {
+  white-space: normal;
+}
+
+// A numbered equation has the minimum width that MathJax 4 sets on its
+// container, so the box that scrolls is the span that Pandoc writes around it.
+// With `overflow-x: auto` alone the box also scrolls down, and the hidden copy of
 // the equation that MathJax keeps for screen readers is taller than the box.
-mjx-container[display="true"],
-.katex-display {
+main span.math.display {
+  display: block;
+  max-width: 100%;
   overflow-x: auto;
   overflow-y: hidden;
+}
+
+// Quarto removes the underline of a citation link, so colour would be its only
+// mark in the text (WCAG 1.4.1).
+a[role="doc-biblioref"] {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+// The box of a task hangs in the padding of the list, so a wrapped line starts
+// under the first word of the task.
+ul.task-list {
+  padding-inline-start: 1.5em;
+
+  li input[type="checkbox"] {
+    width: 1em;
+    margin-inline: -1.5em 0.5em;
+  }
+}
+
+// On a phone, the contents button of the mobile-toc extension shows its icon
+// only, so it covers less text. Its label stays in the page as its name.
+// Upstream: none filed (mobile-toc shows its label at every width)
+// Remove when: mobile-toc shows only the icon on a narrow screen.
+@media (max-width: 400px) {
+  body .mobile-toc-pill {
+    justify-content: center;
+    width: 44px;
+    padding: 0;
+  }
+
+  body .mobile-toc-pill-label {
+    @include kit-visually-hidden;
+  }
 }
 
 // "In this chapter" list of a report, after a chapter heading or in the title

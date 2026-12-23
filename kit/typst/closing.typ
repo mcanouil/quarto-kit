@@ -111,3 +111,17 @@
     })
   }
 }
+
+// Answer the closing page of the document, with its closing data and the
+// closing labels of `kit-label`, which the template of the extension defines.
+// - rights: the copyright and the licence of the document, or none for each.
+// - settings: see kit-closing-defaults; each key wins.
+#let kit-closing-document(rights: (), settings: (:)) = {
+  let labels = (:)
+  for key in ("contact", "licence", "colophon", "typeset", "fonts") {
+    labels.insert(key, kit-label("kit-closing-" + key))
+  }
+  let lines = rights.filter(it => it != none)
+  let defaults = (labels: labels, document-rights: if lines.len() > 0 { lines.join(linebreak()) })
+  context kit-closing-page(kit-closing-data.final(), settings: defaults + settings)
+}

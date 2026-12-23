@@ -15,6 +15,9 @@
   body
 })
 
+// Space between the box of a task and its text.
+#let kit-task-gap = 0.35em
+
 // Settings of the task lists, innermost last: `size` and `radius` of the box.
 #let kit-task-stack = state("kit-task-stack", ((size: 0.8em, radius: 2pt),))
 
@@ -48,15 +51,88 @@
 }
 
 // A task list: no bullet, the box of each task at the start of the line.
-// - items: the list, with a kit-task() call at the start of each task.
+// A wrapped line starts under the first word of its task. A list inside a task
+// has the bullets and the indents of a list outside of it.
+// - items: the list, with a kit-task() call, then `h(kit-task-gap)`, at the
+//   start of each task.
 // - settings: `size` and `radius` of the boxes of this list.
 #let kit-task-list(items, settings: (:)) = {
   kit-task-stack.update(stack => stack + (stack.last() + settings,))
-  {
-    set list(marker: none, indent: 0pt, body-indent: 0pt)
-    items
+  context {
+    let outer = (marker: list.marker, indent: list.indent, body-indent: list.body-indent)
+    let hang = kit-task-stack.get().last().size.to-absolute() + kit-task-gap.to-absolute()
+    let children = if items.has("children") { items.children } else { (items,) }
+    set list(marker: none, indent: 0pt, body-indent: hang)
+    for child in children {
+      if child.func() == list.item {
+        list.item({
+          set list(..outer)
+          h(-hang)
+          child.body
+        })
+      } else { child }
+    }
   }
   kit-task-stack.update(stack => stack.slice(0, -1))
+}
+
+// Answer a table whose columns take the width of their content, fitted to the
+// text column: as it is when it fits, else with a smaller padding and smaller
+// text, down to the smallest size. A table that does not fit at that size goes
+// into `wide`, when the type has a margin column to use, else stays at that
+// size and breaks its long words. A table with widths of its own
+// (`tbl-colwidths`) stays as it is.
+// - body: a block that holds one table.
+// - wide: function that widens a block into the margin column, or none.
+// - compact-inset-x: horizontal padding of a cell of a table that does not fit.
+// - min-size: smallest text size.
+#let kit-fit-table(body, wide: none, compact-inset-x: 0.35em, min-size: 8pt) = {
+  let it = if body.func() == table { body } else if body.has("children") {
+    body.children.find(c => c.func() == table)
+  }
+  if it == none { return body }
+  let columns = it.at("columns", default: auto)
+  if type(columns) == array and columns.any(c => c != auto) { return body }
+  layout(size => {
+    if measure(it).width <= size.width { return it }
+    let compact = {
+      set table(inset: (x: compact-inset-x, y: 0.5em))
+      it
+    }
+    let scale = size.width / measure(compact).width
+    let floor = min-size / text.size
+    if scale >= floor {
+      set text(size: scale * 1em)
+      compact
+    } else if wide != none {
+      wide(kit-fit-table(body, compact-inset-x: compact-inset-x, min-size: min-size))
+    } else {
+      set text(size: floor * 1em, hyphenate: true)
+      compact
+    }
+  })
+}
+
+// Keep the text and the equations of a document inside the text block. Typst
+// breaks a word only where it can hyphenate it, so a string of 40 characters or
+// more can break after any of them. A block equation that would touch its
+// number takes smaller text, down to the smallest size.
+// - body: the content of the document.
+// - min-size: smallest text size of an equation.
+// Usage: `#show: kit-fit-body`.
+#let kit-fit-body(body, min-size: 6pt) = {
+  show regex("[^\s\u{200B}]{40,}"): it => it.text.clusters().join(sym.zws)
+  show math.equation.where(block: true): it => {
+    if it.numbering == none { return it }
+    layout(size => {
+      let equation = measure(math.equation(block: true, numbering: none, it.body)).width
+      let number = measure(numbering(it.numbering, ..counter(math.equation).get())).width
+      let needed = equation + 2 * (number + 1em.to-absolute())
+      set text(size: calc.max(size.width / needed, min-size / text.size) * 1em) if needed > size.width
+      it
+    })
+  }
+  body
 }
 
 // Answer the specification of a callout: type, appearance, titled, title,

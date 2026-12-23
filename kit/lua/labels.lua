@@ -8,6 +8,9 @@
 --- can replace common ones. A key that the document language lacks falls back
 --- to English, and a key that no file defines stops the render.
 
+local loader = dofile((debug.getinfo(1, 'S').source:match('^@(.*[/\\])') or './') .. 'loader.lua')
+local context = loader.common('context')
+
 local M = {}
 
 --- Read one language file.
@@ -99,6 +102,70 @@ function M.load(dirs, lang)
   end
 
   return labels
+end
+
+--- Answer the labels of the document that Quarto renders. The language is read
+--- on first use, inside a filter function, where `quarto.metadata` holds it. A
+--- label that the `language` metadata of the document sets wins, so a document
+--- replaces a `kit-*` label as it replaces a label of Quarto.
+--- @param dirs string[] Directories with `_language.yml` files, common first, local last.
+--- @return KitLabels
+function M.lazy(dirs)
+  local loaded = nil
+
+  local function files()
+    if loaded == nil then
+      loaded = M.load(dirs, context.text(quarto.metadata.get('lang')))
+    end
+    return loaded
+  end
+
+  local labels = {}
+
+  function labels.get(key)
+    local own = (quarto.doc.language or {})[key]
+    if type(own) == 'string' then
+      return own
+    end
+    return files().get(key)
+  end
+
+  function labels.all()
+    local all = {}
+    for key in pairs(files().all()) do
+      all[key] = labels.get(key)
+    end
+    return all
+  end
+
+  return labels
+end
+
+--- @type table<string, { field: string, language: string }> Labels that follow
+--- a label of Quarto: `field` of the `labels` metadata, which holds
+--- `abstract-title` and `keywords-title`, then `language` of its language table.
+local QUARTO_LABELS = {
+  ['kit-abstract'] = { field = 'abstract', language = 'section-title-abstract' },
+  ['kit-keywords'] = { field = 'keywords', language = 'title-block-keywords' },
+}
+
+--- Answer every label for Typst. The abstract and keywords labels follow the
+--- labels of Quarto, so a language that Quarto translates and the common
+--- labels lack keeps its own text. A `kit-*` label of the document still wins.
+--- @param labels KitLabels Labels of `labels.lazy`
+--- @param meta table Document metadata
+--- @return table<string, string>
+function M.typst(labels, meta)
+  local all = labels.all()
+  local language = quarto.doc.language or {}
+  for key, source in pairs(QUARTO_LABELS) do
+    if type(language[key]) ~= 'string' then
+      local own = context.text((meta.labels or {})[source.field])
+      local translated = language[source.language]
+      all[key] = own or (type(translated) == 'string' and translated) or all[key]
+    end
+  end
+  return all
 end
 
 return M

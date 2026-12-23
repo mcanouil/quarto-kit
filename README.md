@@ -9,7 +9,7 @@ You're welcome to read it and borrow from it, but its interface follows what the
 ## Requirements
 
 - Quarto 1.12.4 or later.
-- [`quarto-lua-modules`](https://github.com/mcanouil/quarto-lua-modules) 2.21.1 or later, vendored beside the core, with `colour.lua`, `logging.lua`, `metadata.lua` and `string.lua`.
+- [`quarto-lua-modules`](https://github.com/mcanouil/quarto-lua-modules) 2.21.1 or later, vendored beside the core, with `colour.lua`, `engine.lua`, `logging.lua`, `metadata.lua` and `string.lua`.
 
 ## Vendoring
 
@@ -44,6 +44,14 @@ The tests build the core into the flat layout of a vendored copy, then run the u
 
 ```bash
 tests/run.sh
+```
+
+The render checks need an extension that vendors the core.
+They render the documents of `tests/render/` with it, then check them in a browser and in the PDF.
+`EXTENSION_TEST_CHECKS` gives the path of the `checks` folder of `quarto-extension-test`, and `CHROME_PATH` the path of a Chromium-based browser:
+
+```bash
+tests/render.sh <repository>/_extensions/<name>
 ```
 
 ## Licence

@@ -20,8 +20,8 @@
 		}
 		var labels = readLabels();
 		var readingTime = labels["kit-toc-reading-time"];
-		var copyLabel = labels["kit-toc-copy-link"] || "";
-		var copiedLabel = labels["kit-toc-link-copied"] || "";
+		var copyLabel = labels["kit-toc-copy-link"] || "Copy link";
+		var copiedLabel = labels["kit-toc-link-copied"] || "Link copied";
 
 		function element(tag, className, text) {
 			var node = document.createElement(tag);
@@ -66,11 +66,13 @@
 			var button = element("button", "toc-action kit-copy-link");
 			button.type = "button";
 			button.innerHTML = '<i class="bi bi-link-45deg" aria-hidden="true"></i>';
-			button.appendChild(document.createTextNode(copyLabel));
 			var item = document.createElement("li");
 			item.appendChild(button);
 			list.appendChild(item);
 		}
+		toc.querySelectorAll(".kit-copy-link").forEach(function (button) {
+			if (!button.textContent.trim()) button.appendChild(document.createTextNode(copyLabel));
+		});
 
 		if (!toc.querySelector('[aria-live="polite"]')) {
 			var status = element("span", "visually-hidden");

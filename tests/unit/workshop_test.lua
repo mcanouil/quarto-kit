@@ -432,4 +432,86 @@ cases['workshop-typst-answer-link-after-raw-block'] = function()
   contains(out[5], '#kit-ws-answer-link(', 'link after the call')
 end
 
+cases['workshop-answer-title'] = function()
+  local heading = pandoc.Header(3, { pandoc.Str('With'), pandoc.Space(), pandoc.Code('mutate()') })
+  local content = { heading, pandoc.Para('Body') }
+  equal(pandoc.utils.stringify(workshop.answer_title(div({ 'answer' }, nil, content))), 'With mutate()', 'leading heading')
+  equal(workshop.answer_title(div({ 'answer' }, { title = 'Own' }, content)), nil, 'title attribute wins')
+  equal(workshop.answer_title(div({ 'answer' }, { name = 'Own' }, content)), nil, 'name attribute wins')
+  equal(workshop.answer_title(div({ 'answer' }, { title = '' }, content)) ~= nil, true, 'empty title')
+  equal(workshop.answer_title(div({ 'answer' }, nil, { pandoc.Para('Body'), heading })), nil, 'heading that does not lead')
+  equal(workshop.answer_title(div({ 'answer' }, nil, {})), nil, 'empty answer')
+end
+
+cases['workshop-writer-shows-answer-title-once'] = function()
+  local ctx = helpers.ctx(LABELS)
+  local source = pandoc.Blocks({ div({ 'answer' }, nil, { pandoc.Header(3, 'A way'), pandoc.Para('Body') }) })
+  local html = pandoc.write(pandoc.Pandoc(workshop.writer('html', {}, ctx).blocks(source)), 'html')
+  contains(html, '<span>Answer · A way</span>', 'summary')
+  equal(select(2, html:gsub('A way', '')), 1, 'title written once')
+end
+
+cases['workshop-writer-keeps-heading-of-other-blocks'] = function()
+  local ctx = helpers.ctx(LABELS)
+  local source = pandoc.Blocks({ div({ 'checkpoint' }, nil, { pandoc.Header(3, 'Check'), pandoc.Para('Body') }) })
+  local html = pandoc.write(pandoc.Pandoc(workshop.writer('html', {}, ctx).blocks(source)), 'html')
+  contains(html, '<h3', 'heading of a checkpoint')
+end
+
+local TERMINAL = { ['kit-terminal'] = 'Terminal' }
+
+--- @param text string
+--- @param classes string[]|nil
+--- @param attributes table|nil
+--- @return pandoc.CodeBlock
+local function terminal(text, classes, attributes)
+  return pandoc.CodeBlock(text, pandoc.Attr('', classes or { 'bash', 'terminal' }, attributes or {}))
+end
+
+cases['workshop-terminal-block-html'] = function()
+  local blocks, css, lines = workshop.terminal_block(terminal('$ ls\na.txt'), 'html', 3, (helpers.ctx(TERMINAL)))
+  equal(#blocks, 1, 'one block')
+  equal(blocks[1].identifier, 'kit-terminal-3', 'identifier from the index')
+  equal(blocks[1].attributes['code-window-auto-label'], 'Terminal', 'window title')
+  equal(blocks[1].text, 'ls\na.txt', 'text without the prompt')
+  contains(css, '#kit-terminal-3-1::before', 'style of the prompt')
+  equal(lines[2].kind, 'output', 'lines')
+end
+
+cases['workshop-terminal-block-revealjs'] = function()
+  local blocks = workshop.terminal_block(terminal('$ ls'), 'revealjs', 1, (helpers.ctx(TERMINAL)))
+  equal(blocks[1].attributes['code-line-numbers'], 'false', 'no line numbers')
+end
+
+cases['workshop-terminal-block-typst'] = function()
+  local block = terminal('$ ls')
+  local blocks, css = workshop.terminal_block(block, 'typst', 1, (helpers.ctx(TERMINAL)))
+  equal(blocks[1].t, 'Div', 'call of the core')
+  equal(block.attributes['code-window-auto-label'], 'Terminal', 'window title')
+  equal(css, '', 'no style')
+end
+
+cases['workshop-terminal-block-keeps-own-title'] = function()
+  for _, format in ipairs({ 'html', 'revealjs', 'typst' }) do
+    local block = terminal('$ ls', nil, { ['code-window-auto-label'] = 'Own' })
+    workshop.terminal_block(block, format, 1, (helpers.ctx(TERMINAL)))
+    equal(block.attributes['code-window-auto-label'], 'Own', 'title in ' .. format)
+  end
+end
+
+cases['workshop-terminal-block-own-typst-writer'] = function()
+  local seen = nil
+  local blocks = workshop.terminal_block(terminal('$ ls'), 'typst', 1, helpers.ctx(TERMINAL), function(lines, settings)
+    seen = { prompt = lines[1].prompt, block = settings.block }
+    return pandoc.Blocks({ pandoc.RawBlock('typst', '#own') })
+  end)
+  equal(blocks[1].text, '#own', 'blocks of the writer')
+  equal(seen.prompt, '$', 'lines given to the writer')
+  equal(seen.block.t, 'CodeBlock', 'block given to the writer')
+end
+
+cases['workshop-terminal-block-other-code'] = function()
+  equal(workshop.terminal_block(terminal('ls', { 'bash' }), 'html', 1, (helpers.ctx(TERMINAL))), nil, 'no terminal')
+end
+
 return cases

@@ -12,6 +12,11 @@
 --- `deck.scss`, which keys on the classes set here.
 --- Every option reaches this module in a `settings` table from the glue.
 
+local loader = dofile((debug.getinfo(1, 'S').source:match('^@(.*[/\\])') or './') .. 'loader.lua')
+local str = loader.vendor('string')
+local slots = loader.common('slots')
+local text_of = loader.common('context').text
+
 local M = {}
 
 --- @type string Class of a slide that the author sets to the dark scheme.
@@ -178,17 +183,6 @@ function M.shows_on_slide(block)
   return block.t ~= 'Div' or block.classes:find_if(function(class) return OFF_SLIDE_CLASSES[class] end) == nil
 end
 
---- Answer a metadata string, or nil for an empty value.
---- @param value any
---- @return string|nil
-local function text_of(value)
-  if value == nil then
-    return nil
-  end
-  local text = type(value) == 'string' and value or pandoc.utils.stringify(value)
-  return text ~= '' and text or nil
-end
-
 --- Answer the heading that ends a deck with no content on its slide, or nil.
 --- @param blocks pandoc.Blocks Blocks of the deck
 --- @return pandoc.Header|nil
@@ -227,6 +221,22 @@ function M.references_slide(doc, title, id, slide_level)
     return pandoc.Blocks({ refs })
   end
   return pandoc.Blocks({ pandoc.Header(slide_level, title, pandoc.Attr(id, { 'unnumbered', 'unlisted' })), refs })
+end
+
+--- Answer the heading of the slide that takes the bibliography of a section.
+--- Quarto shrinks the slide that holds the `refs` division, so a division that
+--- follows a section heading gets a slide of its own, with the title of the
+--- section. The glue inserts the heading before the division.
+--- @param block pandoc.Block Block that the glue visits
+--- @param open_section pandoc.Header|nil Section heading whose slide is still open, nil on another slide
+--- @param slide_level integer Slide level of the deck
+--- @return pandoc.Header|nil Heading, or nil when the block needs none
+function M.references_after_section(block, open_section, slide_level)
+  if open_section == nil or block.t ~= 'Div' or block.identifier ~= 'refs' then
+    return nil
+  end
+  return pandoc.Header(slide_level, open_section.content:clone(),
+    pandoc.Attr(open_section.identifier .. '-list', { 'unnumbered', 'unlisted' }))
 end
 
 --- Answer the text of a section number.
@@ -316,24 +326,6 @@ function M.section_slide(header, index, settings)
   return blocks
 end
 
---- Answer whether a slot names a field, alone or in a list.
---- @param slot table Slot from `slots.furniture`
---- @param name string Field name
---- @return boolean
-local function names_field(slot, name)
-  if slot.kind == 'field' then
-    return slot.value == name
-  end
-  if slot.kind == 'fields' then
-    for _, field in ipairs(slot.value) do
-      if field == name then
-        return true
-      end
-    end
-  end
-  return false
-end
-
 --- Answer the content of one footer field: `page` and `chapter` are empty,
 --- as the slide number of Reveal.js sits at the end of the right slot, and
 --- `logo` is the logo HTML.
@@ -368,18 +360,10 @@ local function slot_content(slot, logo, resolve, numbered)
     return footer_field(slot.value, logo, resolve), false
   end
   if slot.kind == 'fields' then
-    local content = pandoc.Inlines({})
-    local marks = pandoc.Inlines({})
-    for _, name in ipairs(slot.value) do
-      local part = footer_field(name, logo, resolve)
-      if #part > 0 then
-        local into = name == 'logo' and marks or content
-        if #into > 0 then
-          into:insert(pandoc.Space())
-        end
-        into:extend(part)
-      end
-    end
+    local content = slots.content(slot, function(field)
+      return field.value == 'logo' and pandoc.Inlines({}) or footer_field(field.value, logo, resolve)
+    end)
+    local marks = slots.slot_names(slot, 'logo') and footer_field('logo', logo, resolve) or pandoc.Inlines({})
     if #content > 0 and (#marks > 0 or numbered) then
       return pandoc.Inlines({
         pandoc.Span(content, { class = 'kit-slot-text' }),
@@ -394,6 +378,23 @@ local function slot_content(slot, logo, resolve, numbered)
   return pandoc.Inlines({}), false
 end
 
+--- @type table<KitContext, table<string, boolean>> Slots that `warn_page` has named, by context.
+local warned = setmetatable({}, { __mode = 'k' })
+
+--- Warn that a slot other than the right one names `page`, once for each
+--- slot, because each slide with its own footer resolves the slots again.
+--- @param name string Slot name
+--- @param ctx KitContext
+local function warn_page(name, ctx)
+  warned[ctx] = warned[ctx] or {}
+  if warned[ctx][name] then
+    return
+  end
+  warned[ctx][name] = true
+  ctx.warn(string.format('footer.%s names page, but a deck shows the slide number at the right only, so it is left out; '
+    .. 'move page to footer.right.', name))
+end
+
 --- Answer the three footer slots of a deck, as spans. The slots share one
 --- row with no script that measures them: the centre slot in the middle and
 --- the side slots in the rest, each on up to two lines. Reveal.js draws the
@@ -406,18 +407,22 @@ end
 --- @param furniture { footer: { left: table, centre: table, right: table } } Slots from `slots.furniture`
 --- @param logo string|nil Logo HTML, the light and the dark image, for the `logo` field
 --- @param settings { resolve: fun(slot: table): pandoc.Inlines, own: pandoc.Inlines|nil, number: boolean|nil } `resolve`: content of a slot that is not `page`, `chapter` or `logo`; `own`: the footer text of the author, which takes the centre slot; `number`: Reveal.js draws the slide number (default true)
+--- @param ctx KitContext Warns when `page` is in the left or the centre slot
 --- @return pandoc.Inlines slots Three spans
 --- @return boolean page Whether the right slot names `page`
-function M.footer(furniture, logo, settings)
+function M.footer(furniture, logo, settings, ctx)
   assert(type(settings) == 'table' and type(settings.resolve) == 'function',
     'deck.footer: give settings.resolve, the function that answers the content of a slot.')
   local footer = furniture.footer
-  local page = names_field(footer.right, 'page')
+  local page = slots.slot_names(footer.right, 'page')
   local inlines = pandoc.Inlines({})
   for _, name in ipairs(M.SLOTS) do
     local slot = footer[name]
     if name == 'centre' and settings.own ~= nil and #settings.own > 0 then
       slot = { kind = 'text', value = settings.own }
+    end
+    if name ~= 'right' and settings.number ~= false and slots.slot_names(slot, 'page') then
+      warn_page(name, ctx)
     end
     local classes = { 'kit-slot', 'kit-slot-' .. name }
     local numbered = name == 'right' and page and settings.number ~= false
@@ -454,10 +459,7 @@ end
 --- @param text string
 --- @return pandoc.MetaInlines
 local function attribute_meta(text)
-  local escaped = text:gsub('[&<>"\']', {
-    ['&'] = '&amp;', ['<'] = '&lt;', ['>'] = '&gt;', ['"'] = '&quot;', ["'"] = '&#39;',
-  })
-  return pandoc.MetaInlines({ pandoc.RawInline('html', escaped) })
+  return pandoc.MetaInlines({ pandoc.RawInline('html', str.escape_html(text)) })
 end
 
 --- @type string[] Author marks, in order, with the label of each.

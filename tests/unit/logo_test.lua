@@ -73,4 +73,13 @@ cases['logo-typst-artefact'] = function()
   equal(logo.typst({ light = path, dark = path, alt = 'Mark' }):find('pdf.artifact', 1, true), nil, 'no artefact with alt')
 end
 
+cases['logo-typst-url-is-left-out'] = function()
+  local ctx, warnings = helpers.ctx()
+  local url = 'https://example.com/logo.svg'
+  equal(logo.typst({ light = url, dark = url, alt = 'Mark' }, 'light', ctx), nil, 'no logo')
+  equal(#warnings, 1, 'one warning')
+  contains(warnings[1], url, 'the warning names the URL')
+  contains(warnings[1], 'local file', 'the warning says what to do')
+end
+
 return cases

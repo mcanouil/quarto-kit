@@ -1,0 +1,13 @@
+project:
+  type: website
+
+website:
+  title: "Render checks of a site"
+  navbar:
+    left:
+      - href: untitled.qmd
+        text: Untitled
+
+format: @format@-html
+
+lang: en-GB

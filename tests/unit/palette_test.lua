@@ -167,4 +167,51 @@ cases['palette-lift-direction'] = function()
   equal(palette.ratio(up, '#000000') >= 4.5, true, 'lifted towards white on black')
 end
 
+cases['palette-lift-tries-both-directions'] = function()
+  local lifted, ratio = palette.lift('#ffffff', { '#1e90ff' }, 4.5)
+  equal(palette.ratio(lifted, '#1e90ff') >= 4.5, true, 'white on a mid blue goes towards black')
+  equal(ratio, palette.ratio(lifted, '#1e90ff'), 'ratio reached')
+end
+
+cases['palette-lift-keeps-first-direction'] = function()
+  for _, name in ipairs(presets.names()) do
+    for _, scheme in ipairs({ 'light', 'dark' }) do
+      local tokens = palette.resolve({ preset = name }, scheme, {}, {}, helpers.ctx())
+      for token, against in pairs(palette.PAIRS) do
+        local bg = tokens[against[1]]
+        local target = palette.is_light(bg) and '#000000' or '#ffffff'
+        if palette.ratio(target, bg) >= 7 then
+          local lifted = palette.lift(tokens[token], { bg }, 7)
+          local before, after = palette.ratio(tokens[token], target), palette.ratio(lifted, target)
+          equal(after <= before, true, name .. ' ' .. scheme .. ' ' .. token .. ' moves towards ' .. target)
+        end
+      end
+    end
+  end
+end
+
+cases['palette-lift-out-of-reach'] = function()
+  local ctx, warnings = helpers.ctx()
+  local lifted, ratio = palette.lift('#808080', { '#000000', '#ffffff' }, 7)
+  equal(ratio < 7, true, 'the goal is out of reach')
+  for _, other in ipairs({ '#000000', '#ffffff', '#808080' }) do
+    local lowest = math.min(palette.ratio(other, '#000000'), palette.ratio(other, '#ffffff'))
+    equal(ratio >= lowest, true, lifted .. ' is no worse than ' .. other)
+  end
+  palette.report({ {
+    token = 'ink', against = 'paper', from = '#808080', to = lifted,
+    ratio = 3.95, reached = ratio, goal = 7, scheme = 'light',
+  } }, ctx)
+  contains(warnings[1], string.format('%s is used, with %.2f:1', lifted, ratio), 'the ratio reached')
+  equal(warnings[1]:find('lifted to', 1, true), nil, 'not called lifted')
+end
+
+cases['palette-resolve-out-of-reach-warns'] = function()
+  local ctx, warnings = helpers.ctx()
+  local overrides = { paper = '#000000', tint = '#ffffff', card = '#ffffff', ink = '#808080' }
+  local _, lifted = palette.resolve({ preset = 'gold' }, 'light', overrides, { goal = 7 }, ctx)
+  palette.report(lifted, ctx)
+  contains(table.concat(warnings, '\n'), 'no mix with black or white', 'message from the resolved palette')
+end
+
 return cases

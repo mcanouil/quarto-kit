@@ -11,21 +11,50 @@ $kit-focus-offset: 2px !default;
 /*-- scss:rules --*/
 
 // The link colour passes 4.5:1 on the paper, so the ring passes the 3:1 of
-// non-text marks (WCAG 1.4.11).
+// non-text marks (WCAG 1.4.11). A surface with another colour sets
+// `--kit-focus` to a colour that passes on it. Bootstrap removes the outline of
+// `.nav-link:focus-visible`, so the list names that selector too.
 a:focus-visible,
 button:focus-visible,
 summary:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
+.nav-link:focus-visible,
 [tabindex]:focus-visible {
-  outline: $kit-focus-width solid var(--kit-link);
+  outline: $kit-focus-width solid var(--kit-focus, var(--kit-link));
   outline-offset: $kit-focus-offset;
   box-shadow: none;
 
   @include kit-forced-colours {
     outline-color: Highlight;
   }
+}
+
+.navbar,
+.quarto-secondary-nav,
+.kit-dark-surface,
+.code-with-filename:has(.kit-dark-surface),
+.code-copy-outer-scaffold:has(.kit-dark-surface) {
+  --kit-focus: currentcolor;
+}
+
+.kit-title-banner {
+  --kit-focus: var(--kit-on-ground-accent);
+}
+
+// The mobile-toc extension draws the ring in `--mobile-toc-accent`, a colour for
+// its own panel, but the button lies on the page.
+// Upstream: none filed (mobile-toc has one colour for the panel and the button)
+// Remove when: mobile-toc has a variable for the ring of its button.
+body .mobile-toc-pill:focus-visible {
+  outline-color: var(--kit-focus, var(--kit-link));
+}
+
+// An annotation marker has the accent fill, so the accent of the page does not
+// show around it.
+.code-annotation-anchor {
+  --kit-focus: var(--kit-ink);
 }
 
 #quarto-skip-link:focus {
@@ -136,6 +165,7 @@ html .code-copy-outer-scaffold:has(> div.sourceCode > pre.visually-hidden) > .co
 // draw it at rest, in the colours of the preset.
 // Upstream: none filed (the overlay scroll bar is a setting of the system).
 .kit-table-scroll,
+span.math.display,
 div.sourceCode > pre {
   &::-webkit-scrollbar {
     height: 0.5rem;

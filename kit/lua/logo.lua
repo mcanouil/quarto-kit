@@ -14,6 +14,7 @@ local str = loader.vendor('string')
 local metadata = loader.vendor('metadata')
 local data_uri = loader.common('data-uri')
 local escape = loader.common('escape')
+local text = loader.common('context').text
 
 local M = {}
 
@@ -29,17 +30,6 @@ M.SIZES = { 'medium', 'small', 'large' }
 --- @type table<string, boolean> Sizes of a brand logo, as a set.
 local IS_SIZE = { small = true, medium = true, large = true }
 
---- Answer a metadata value as text, or nil when it is empty.
---- @param value any
---- @return string|nil
-local function text(value)
-  if value == nil then
-    return nil
-  end
-  local result = type(value) == 'string' and value or pandoc.utils.stringify(value)
-  return result ~= '' and result or nil
-end
-
 --- Answer whether a file exists.
 --- @param path string
 --- @return boolean
@@ -51,13 +41,20 @@ local function exists(path)
   return file ~= nil
 end
 
+--- Answer whether the path of a logo is a URL.
+--- @param path string
+--- @return boolean
+local function is_url(path)
+  return path:match('^%a[%w+.-]*://') ~= nil
+end
+
 --- Answer the place of a logo file. A path is relative to the document, or
 --- to the project when the file is not next to the document or the path
 --- starts with `/`. A URL stays as it is.
 --- @param path string Path as the front matter or the brand gives it
 --- @return string Path to open
 function M.locate(path)
-  if path:match('^%a[%w+.-]*://') then
+  if is_url(path) then
     return path
   end
   local project = quarto.project and quarto.project.directory
@@ -202,7 +199,7 @@ end
 --- @param path string
 --- @return string
 local function source_of(path)
-  if path:match('^%a[%w+.-]*://') then
+  if is_url(path) then
     return path
   end
   return data_uri.encode(path, 'logo')
@@ -232,12 +229,18 @@ end
 
 --- Answer the logo as a Typst function that takes the arguments of
 --- `image()`, for example `height`, with the bytes of the file embedded.
---- A logo with no alt text is an artefact, as PDF/UA-1 needs.
+--- A logo with no alt text is an artefact, as PDF/UA-1 needs. Typst cannot
+--- fetch a file, so a logo given as a URL warns and is left out.
 --- @param resolved KitLogo Logo from `logo.resolve`
 --- @param scheme 'light'|'dark'|nil Scheme of the PDF, default `light`
---- @return string Typst code
-function M.typst(resolved, scheme)
+--- @param ctx KitContext
+--- @return string|nil Typst code, or nil for a URL
+function M.typst(resolved, scheme, ctx)
   local path = resolved[scheme or 'light'] or resolved.light
+  if is_url(path) then
+    ctx.warn(string.format('the logo "%s" is a URL, which Typst cannot read, so the PDF has no logo; use a local file.', path))
+    return nil
+  end
   local content = data_uri.read(path, 'logo')
   local parts = {}
   for index = 1, #content, 4096 do
