@@ -1,0 +1,27 @@
+name: Lock closed issues and pull requests
+
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "Lock closed threads with no activity for more than this many days."
+        type: number
+        required: false
+        default: 7
+
+permissions:
+  contents: read
+
+jobs:
+  lock:
+    # The template repository itself has no threads to lock.
+    if: ${{ !github.event.repository.is_template }}
+    # The shared workflow follows its major tag on purpose.
+    uses: mcanouil/typst-workflows/.github/workflows/lock-closed.yml@v2 # zizmor: ignore[unpinned-uses]
+    permissions:
+      issues: write
+      pull-requests: write
+    with:
+      days: ${{ inputs.days || 7 }}
