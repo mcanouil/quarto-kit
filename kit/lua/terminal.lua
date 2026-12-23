@@ -163,7 +163,7 @@ end
 
 --- Write a terminal for Typst: the code block without the prompts, inside a
 --- call that shadows the `Skylighting` highlighter of the document with
---- `kit-terminal-skylighting` of `common/typst/workshop.typ`, for this block
+--- `kit-terminal-skylighting` of `workshop.typ`, for this block
 --- only.
 --- @param lines KitTerminalLine[] Lines of `terminal.parse`
 --- @param settings { block: pandoc.CodeBlock } `block` is the code block.

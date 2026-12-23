@@ -125,7 +125,7 @@ html pre.code-annotation-code {
 }
 
 // Quarto paints the annotation gutter from the Sass `$code-block-bg-color`,
-// which Atelier leaves at its light default in both schemes. The code surface
+// which a theme can leave at its light default in both schemes. The code surface
 // comes from `--kit-code-bg` under the gutter, so clear the gutter colour.
 html .code-annotation-gutter {
   background-color: transparent;

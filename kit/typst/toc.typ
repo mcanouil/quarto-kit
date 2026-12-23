@@ -2,7 +2,7 @@
 // The table of contents of the document, the contents page of a chapter, and
 // the divider pages of a chapter and of a book part. Every contents entry
 // links to its heading; the dot leaders and the rules are artefacts.
-// `common/lua/chapters.lua` marks the headings that these functions read: a
+// `chapters.lua` marks the headings that these functions read: a
 // nested level-1 heading has `bookmarked: true`, a part heading follows a
 // kit-part-next update, and each top-level level-1 heading is followed by
 // kit-chapter-end().
@@ -352,7 +352,7 @@
 
 // End the chapter page that a level-1 heading starts: the contents page of a
 // chapter with `chapter-contents`, then a page break before the body.
-// `common/lua/chapters.lua` writes the call after each top-level level-1
+// `chapters.lua` writes the call after each top-level level-1
 // heading.
 #let kit-chapter-end() = context {
   let settings = kit-chapter-settings.get()

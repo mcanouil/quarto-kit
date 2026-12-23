@@ -6,20 +6,14 @@
 --- @description Common modules load each other, and the vendored
 --- `quarto-lua-modules` files, by file path. Each module is read once and kept
 --- in `package.loaded` under its path, so every caller shares one instance.
---- The vendored files sit in `_vendor/quarto-lua-modules/` when an extension
---- vendors more than one source, and in `_vendor/` otherwise.
+--- Both sit side by side in `_vendor/` of the extension: this folder, and
+--- `quarto-lua-modules/`.
 
 --- @type string Directory of this file, with a trailing separator.
 local HERE = debug.getinfo(1, 'S').source:match('^@(.*[/\\])') or './'
 
---- @type string Directory of the extension, with a trailing separator.
-local EXTENSION_DIR = HERE .. '../../'
-
---- @type string[] Directories that can hold the vendored modules.
-local VENDOR_DIRS = {
-  EXTENSION_DIR .. '_vendor/quarto-lua-modules/',
-  EXTENSION_DIR .. '_vendor/',
-}
+--- @type string Directory of the vendored modules, with a trailing separator.
+local VENDOR_DIR = HERE .. '../quarto-lua-modules/'
 
 local M = {}
 
@@ -58,21 +52,25 @@ end
 --- @param name string Module name, for example `colour`
 --- @return table Module
 function M.vendor(name)
-  for _, dir in ipairs(VENDOR_DIRS) do
-    local path = dir .. name .. '.lua'
-    if exists(path) then
-      return load(path)
-    end
-  end
-  assert(false, string.format(
-    'vendored module "%s" is missing; add it to _dependencies.yml and run vendor.sh (looked in %s).',
-    name, table.concat(VENDOR_DIRS, ' and ')))
+  local path = VENDOR_DIR .. name .. '.lua'
+  assert(exists(path), string.format(
+    'vendored module "%s" is missing; add it to _dependencies.yml and run vendor.sh (expected %s).', name, path))
+  return load(path)
 end
 
---- Directory of the `common/` folder, with a trailing separator.
+--- Directory of the core, with a trailing separator.
 --- @return string
 function M.common_dir()
-  return HERE .. '../'
+  return HERE
+end
+
+--- Path of a core file. Stops when the file is missing.
+--- @param name string File name, for example `code-blocks.html`
+--- @return string
+function M.file(name)
+  local path = HERE .. name
+  assert(exists(path), string.format('core file "%s" is missing; expected %s.', name, path))
+  return path
 end
 
 return M

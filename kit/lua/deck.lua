@@ -7,9 +7,9 @@
 --- `state` of the author into `data-state`, numbers the section slides,
 --- shrinks long titles, fills the three footer slots with no script that
 --- measures them, and writes the `kit-title-slide` metadata that
---- `common/revealjs/title-slide.html` reads.
+--- `title-slide.html` reads.
 --- The colours, the ground gradient and the motif come from
---- `common/scss/deck.scss`, which keys on the classes set here.
+--- `deck.scss`, which keys on the classes set here.
 --- Every option reaches this module in a `settings` table from the glue.
 
 local M = {}

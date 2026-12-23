@@ -481,7 +481,7 @@ html.reveal-print .reveal .slides section.kit-section.kit-ground {
   }
 }
 
-// A PDF export: `common/revealjs/deck.js` gives each page a copy of the
+// A PDF export: `deck.js` gives each page a copy of the
 // footer of its slide, with the slide number of the page at the end of the
 // right slot, so the fixed footer of the deck does not show.
 html.print-pdf .reveal > .footer {

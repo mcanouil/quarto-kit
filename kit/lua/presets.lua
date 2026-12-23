@@ -3,7 +3,7 @@
 --- @copyright 2026 Mickaël Canouil
 --- @author Mickaël Canouil
 --- @brief Read the common preset files
---- @description A preset file in `common/presets/<name>.yml` holds the colour
+--- @description A preset file, `<name>.yml`, holds the colour
 --- tokens of the light and dark schemes, the fonts, the motif and, for a
 --- preset that has one scheme only, `scheme: dark`. A file may leave a
 --- derived token out; `palette.resolve` derives it.
@@ -11,6 +11,10 @@
 local loader = dofile((debug.getinfo(1, 'S').source:match('^@(.*[/\\])') or './') .. 'loader.lua')
 
 local M = {}
+
+--- @type string[] Names of the common presets, sorted. The list is explicit,
+--- because the folder also holds the label files.
+M.NAMES = { 'gold', 'mono', 'quarto', 'terminal' }
 
 --- @class KitPreset
 --- @field name string Preset name.
@@ -20,12 +24,6 @@ local M = {}
 --- @field motif string|nil Motif name.
 --- @field logo table|nil Logo of the preset, when the file names one.
 --- @field scheme 'dark'|nil `dark` when the preset paints both schemes with its dark colours.
-
---- Answer the directory of the preset files.
---- @return string
-local function presets_dir()
-  return loader.common_dir() .. 'presets/'
-end
 
 --- Convert a Pandoc metadata value to plain Lua tables and strings.
 --- @param value any
@@ -45,17 +43,9 @@ local function plain(value)
   return pandoc.utils.stringify(value)
 end
 
---- @return string[] Names of the common presets.
+--- @return string[] Names of the common presets, sorted.
 function M.names()
-  local names = {}
-  for _, entry in ipairs(pandoc.system.list_directory(presets_dir())) do
-    local name = entry:match('^([%w-]+)%.yml$')
-    if name ~= nil then
-      names[#names + 1] = name
-    end
-  end
-  table.sort(names)
-  return names
+  return M.NAMES
 end
 
 --- Read a preset file.
@@ -74,7 +64,7 @@ function M.read(name, ctx)
   if not known then
     ctx.stop(string.format('unknown preset "%s"; use one of %s.', tostring(name), table.concat(names, ', ')))
   end
-  local path = presets_dir() .. name .. '.yml'
+  local path = loader.common_dir() .. name .. '.yml'
   local file = io.open(path, 'r')
   if file == nil then
     ctx.stop('cannot open the preset file ' .. path .. '.')

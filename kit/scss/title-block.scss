@@ -132,7 +132,7 @@ body {
 }
 
 // The title row that an extension can write above the title, for its logo
-// and for the colour scheme toggle that `common/html/a11y-document.html`
+// and for the colour scheme toggle that `a11y-document.html`
 // moves into it on a page with no navbar. The row is a flex box, so it sits
 // beside the motif float. An empty row takes no space, except on a page that
 // gets the floating toggle: a dark scheme and no toggle in the markup. There
