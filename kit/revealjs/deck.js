@@ -1,6 +1,6 @@
 /**
  * Deck script of the Reveal.js format: footer of each PDF page, slide states
- * in scroll view, and tables that fit their slide.
+ * in scroll view, content that fits its slide, and the names of the controls.
  *
  * @license MIT
  * @copyright 2026 Mickaël Canouil
@@ -80,25 +80,154 @@
     });
   };
 
-  // A slide has no scroll bar, so a table wider than the content box of its
-  // slide is cut at the edge. This shrinks the text of such a table, a step at
-  // a time because the cell padding does not scale, until the table fits or
-  // the text is at 45 % of its size. A slide that is not shown has no layout,
-  // so each slide is fitted when it is shown, and each page in a PDF export.
-  const fitTables = (root) => {
-    root.querySelectorAll("table").forEach((table) => {
-      const slide = table.closest("section");
-      if (!slide || table.offsetWidth === 0) return;
-      const style = getComputedStyle(slide);
-      const limit = slide.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-      let size = 100;
-      table.style.fontSize = "";
-      for (let step = 0; step < 4 && table.offsetWidth > limit && size > 45; step++) {
-        size = Math.max(45, (size * limit) / table.offsetWidth - 0.5);
-        table.style.fontSize = `${size}%`;
-      }
-    });
+  // Smallest text of a table, as a share of its own size.
+  const TABLE_MIN = 45;
+
+  // Rounding of the layout at a fraction of a pixel.
+  const SLACK = 1;
+
+  const outOfFlow = (element) => /absolute|fixed/.test(getComputedStyle(element).position);
+  const scrolls = (element) => /auto|scroll|hidden/.test(getComputedStyle(element).overflowY);
+
+  // Lowest edge of the content of an element on screen. A box that scrolls ends
+  // at its own edge, and an aside at the foot of the slide is not content.
+  const contentBottom = (element) => {
+    let bottom = -Infinity;
+    for (const child of element.children) {
+      const rect = child.getBoundingClientRect();
+      if ((rect.width === 0 && rect.height === 0) || outOfFlow(child) || child.matches("aside, .aside")) continue;
+      bottom = Math.max(bottom, rect.bottom, scrolls(child) ? -Infinity : contentBottom(child));
+    }
+    return bottom;
   };
+
+  // The line that the content of a slide must stay above: the bottom padding of
+  // the slide keeps room for the footer, and a small window or a PDF page can
+  // put the footer higher than that.
+  const floorOf = (slide, scale) => {
+    const top = slide.getBoundingClientRect().top;
+    const offset = Reveal.isPrintView() ? 0 : parseFloat(slide.style.top) || 0;
+    const room = parseFloat(slide.dataset.kitPadding ?? getComputedStyle(slide).paddingBottom);
+    const floor = top + (Reveal.getConfig().height - offset - room) * scale;
+    const footer = Reveal.isPrintView() ? slide.parentElement.querySelector(":scope > .footer") : document.querySelector(".reveal > .footer");
+    const line = footer && footer.getBoundingClientRect();
+    return line && line.height > 0 ? Math.min(floor, line.top) : floor;
+  };
+
+  const boxOf = (table) => {
+    if (table.parentElement.classList.contains("kit-table-scroll")) return table.parentElement;
+    const box = document.createElement("div");
+    box.className = "kit-table-scroll";
+    table.before(box);
+    box.append(table);
+    return box;
+  };
+
+  // While a box scrolls, it is a named group in the Tab order. Reveal.js takes
+  // the arrow keys to change the slide, so the box keeps them while it can move.
+  // Remove when: never.
+  const keepArrows = (event) => {
+    const box = event.currentTarget;
+    const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+    if (!step || event.target !== box || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const left = step > 0 ? box.scrollHeight - box.clientHeight - box.scrollTop : box.scrollTop;
+    if (left > SLACK) event.stopPropagation();
+  };
+  const SCROLL_ATTRIBUTES = ["tabindex", "role", "aria-label"];
+  const setScrolling = (box, height, label) => {
+    box.style.maxHeight = `${height}px`;
+    box.style.overflowY = "auto";
+    if (!("kitScroll" in box.dataset)) {
+      box.dataset.kitScroll = JSON.stringify(SCROLL_ATTRIBUTES.map((name) => box.getAttribute(name)));
+    }
+    box.setAttribute("tabindex", "0");
+    box.setAttribute("role", "group");
+    if (!box.getAttribute("aria-label")) box.setAttribute("aria-label", label);
+    box.addEventListener("keydown", keepArrows);
+  };
+  const clearScrolling = (box) => {
+    if (!("kitScroll" in box.dataset)) return;
+    JSON.parse(box.dataset.kitScroll).forEach((value, i) => {
+      if (value === null) box.removeAttribute(SCROLL_ATTRIBUTES[i]);
+      else box.setAttribute(SCROLL_ATTRIBUTES[i], value);
+    });
+    delete box.dataset.kitScroll;
+    box.style.maxHeight = "";
+    box.style.overflowY = "";
+    box.removeEventListener("keydown", keepArrows);
+  };
+
+  // A slide has no scroll bar, so content that is wider or taller than the slide
+  // is cut at the edge or runs under the footer. First each table takes smaller
+  // text, a step at a time because the cell padding does not scale, until it
+  // fits or its text is at the smallest size. A table that is still too wide or
+  // too tall keeps the size that fits its width, and scrolls in its own box.
+  // Other content that is too tall scrolls in the slide. A slide that is not
+  // shown has no layout, so each slide is fitted when it is shown.
+  // With reduced motion, `a11y.scss` gives each property a transition of 0.01ms,
+  // and a size read during a transition is the old one, so the class
+  // `kit-measuring` stops the transitions.
+  const fitSlide = (slide) => {
+    if (!slide || slide.offsetWidth === 0 || slide.classList.contains("stack")) return;
+    slide.classList.add("kit-measuring");
+    fitContent(slide);
+    slide.getBoundingClientRect();
+    slide.classList.remove("kit-measuring");
+  };
+  const fitContent = (slide) => {
+    const print = Reveal.isPrintView();
+    if (slide.classList.contains("scrollable") && !print) return;
+    clearScrolling(slide);
+    slide.style.paddingBottom = "";
+    delete slide.dataset.kitPadding;
+    const tables = [...slide.querySelectorAll("table")]
+      .filter((table) => table.offsetWidth > 0)
+      .map((table) => ({ table, box: boxOf(table), size: 100 }));
+    const resize = (entry, size) => {
+      entry.size = Math.max(TABLE_MIN, size);
+      entry.table.style.fontSize = entry.size === 100 ? "" : `${entry.size}%`;
+    };
+    tables.forEach((entry) => {
+      clearScrolling(entry.box);
+      entry.table.classList.remove("kit-table-fitted");
+      resize(entry, 100);
+      const { table, box } = entry;
+      for (let step = 0; step < 8 && table.offsetWidth > box.clientWidth + SLACK && entry.size > TABLE_MIN; step++) {
+        resize(entry, (entry.size * box.clientWidth) / table.offsetWidth - 0.5);
+      }
+      entry.fitted = entry.size;
+    });
+    const scale = slide.getBoundingClientRect().width / slide.offsetWidth;
+    const floor = floorOf(slide, scale);
+    const excess = () => (contentBottom(slide) - floor) / scale;
+    const tallest = () => Math.max(...tables.map(({ table }) => table.offsetHeight));
+    if (excess() > SLACK) tables.forEach(({ table }) => table.classList.add("kit-table-fitted"));
+    for (let step = 0; step < 12 && excess() > SLACK && tables.some(({ size }) => size > TABLE_MIN); step++) {
+      const ratio = Math.max(0.5, 1 - excess() / tallest());
+      tables.forEach((entry) => resize(entry, entry.size * ratio - 0.5));
+    }
+    if (excess() > SLACK) {
+      tables.forEach((entry) => {
+        entry.table.classList.remove("kit-table-fitted");
+        resize(entry, entry.fitted);
+      });
+    }
+    if (print) return;
+    tables.forEach(({ table, box }) => {
+      const over = (table.getBoundingClientRect().bottom - floor) / scale;
+      const room = table.offsetHeight - over;
+      const wide = table.offsetWidth > box.clientWidth + SLACK;
+      if (over > SLACK && room > Reveal.getConfig().height / 4) setScrolling(box, room, label("kit-table-scroll", "Scrollable table"));
+      else if (wide) setScrolling(box, table.offsetHeight, label("kit-table-scroll", "Scrollable table"));
+    });
+    if (excess() > SLACK) {
+      slide.dataset.kitPadding = parseFloat(getComputedStyle(slide).paddingBottom);
+      slide.style.paddingBottom = "0";
+      setScrolling(slide, (floor - slide.getBoundingClientRect().top) / scale, label("kit-deck-scroll", "Scrollable slide"));
+    }
+  };
+
+  const fitPages = () => document.querySelectorAll(".reveal .slides .pdf-page > section").forEach(fitSlide);
 
   // Reveal.js and its accessibility plugin name their controls in English only.
   // Upstream: none filed (Reveal.js has no option for these names)
@@ -128,19 +257,24 @@
   // the listener exists. paginate skips a page that has a footer.
   const printPages = () => {
     paginate();
-    fitTables(document);
+    fitPages();
   };
   Reveal.on("pdf-ready", printPages);
-  if (Reveal.isPrintView()) printPages();
+  if (Reveal.isPrintView()) {
+    printPages();
+    // Web fonts change the width of a table after the pages are ready.
+    document.fonts.addEventListener("loadingdone", fitPages);
+    window.addEventListener("beforeprint", fitPages);
+  }
   const run = () => {
     watchStates();
     nameControls();
-    const fitCurrent = () => {
-      const slide = Reveal.getCurrentSlide();
-      if (slide) fitTables(slide);
-    };
+    if (Reveal.isPrintView()) return;
+    const fitCurrent = () => fitSlide(Reveal.getCurrentSlide());
     Reveal.on("slidechanged", fitCurrent);
+    Reveal.on("resize", fitCurrent);
     document.fonts.ready.then(fitCurrent);
+    document.fonts.addEventListener("loadingdone", fitCurrent);
   };
   const start = () => {
     if (Reveal.isReady()) run();

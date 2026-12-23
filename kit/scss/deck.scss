@@ -497,6 +497,18 @@ html.print-pdf .reveal .pdf-page > .footer.kit-footer {
   position: absolute;
 }
 
+.reveal .slides section.kit-measuring,
+.reveal .slides section.kit-measuring * {
+  transition: none !important;
+}
+
+// A table with too many rows for its slide: `deck.js` makes its text smaller,
+// and its rows closer.
+.reveal .slides section table.kit-table-fitted :is(th, td) {
+  padding-block: 0.15em;
+  line-height: 1.25;
+}
+
 html.print-pdf .reveal .pdf-page .footer.kit-footer .kit-slot-page {
   padding-right: 0;
 }
