@@ -33,6 +33,7 @@ status=0
 
 # One process for each file, at most four at a time. Each writes to its own
 # log, so the lines of two files do not mix.
+# shellcheck disable=SC2016 # the inner sh expands $0 and $1
 find "${stage}/tests/unit" -name '*_test.lua' -print0 |
 	xargs -0 -n 1 -P 4 sh -c 'quarto pandoc lua "$0" "$1" >"$1.log" 2>&1' "${here}/run-unit.lua" || status=1
 
