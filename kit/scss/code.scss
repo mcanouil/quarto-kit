@@ -55,6 +55,14 @@ html .code-with-filename pre.numberSource code > span.kit-line-highlight {
   background-position-x: calc(#{$_kit-number-shift} - #{$_kit-pad});
 }
 
+// Forced colours drop the band and the shadow of a highlighted line.
+html pre.sourceCode code > span.kit-line-highlight {
+  @include kit-forced-colours {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
 html pre.numberSource code > span > a:first-child::before {
   color: var(--kit-muted);
   user-select: none;
@@ -122,6 +130,7 @@ html #code-annotation-line-highlight {
 html pre.code-annotation-code {
   padding-top: 0;
   padding-bottom: 0;
+
 }
 
 // Quarto paints the annotation gutter from the Sass `$code-block-bg-color`,
