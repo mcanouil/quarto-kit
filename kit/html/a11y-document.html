@@ -509,5 +509,13 @@
 			box.addEventListener("focusout", () => syncEquationBox(box));
 		});
 
+		// Print shows every tab panel, under the name of its tab, which
+		// `print.scss` reads from this attribute.
+		// Not SCSS: CSS cannot read the text of the tab.
+		document.querySelectorAll(".tab-pane[aria-labelledby]").forEach((pane) => {
+			const tab = document.getElementById(pane.getAttribute("aria-labelledby"));
+			if (tab) pane.dataset.kitTab = tab.textContent.trim();
+		});
+
 	});
 </script>
