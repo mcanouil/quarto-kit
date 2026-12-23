@@ -65,11 +65,14 @@ local function is_list(value)
 end
 
 --- Read one slot value.
---- @param value any Field name, list of field names, text or inlines
+--- @param value any Field name, list of field names, text or inlines, or false for an empty slot
 --- @param where string Place of the value, for the message
 --- @param ctx KitContext
 --- @return KitSlot
 local function read_slot(value, where, ctx)
+  if value == false then
+    return { kind = 'empty' }
+  end
   if is_list(value) then
     local names = {}
     for _, item in ipairs(value) do

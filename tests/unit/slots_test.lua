@@ -66,4 +66,9 @@ cases['slots-copyright-licence'] = function()
   equal(#slots.rights({}), 0, 'no rights')
 end
 
+cases['slots-false-is-empty'] = function()
+  local furniture = slots.furniture({ footer = { left = false } }, DEFAULTS, (helpers.ctx()))
+  equal(furniture.footer.left.kind, 'empty', 'false empties a slot')
+end
+
 return cases
