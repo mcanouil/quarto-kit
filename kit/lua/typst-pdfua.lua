@@ -88,7 +88,7 @@ local function rewrite_list(list, alts, code)
       local inlines = item[1].content
       inlines[1] = pandoc.RawInline('typst', '#kit-task(' .. tostring(done) .. ', ' .. alts[done] .. extra .. ')')
       if inlines[2] ~= nil and inlines[2].t == 'Space' then
-        inlines[2] = pandoc.RawInline('typst', ' ')
+        inlines[2] = pandoc.RawInline('typst', all and '#h(kit-task-gap)' or ' ')
       end
     end
   end

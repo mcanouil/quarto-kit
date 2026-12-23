@@ -28,8 +28,8 @@ cases['typst-pdfua-task-lists-rewrite'] = function()
   local list = pandoc.BulletList({ task_item('\u{2612}', 'a'), task_item('\u{2610}', 'b') })
   local text = typst_of(typst_pdfua.task_lists({ list }, nil, ctx))
   contains(text, '#kit-task-list(settings: (:))[', 'list call')
-  contains(text, '#kit-task(true, "Done") a', 'done box')
-  contains(text, '#kit-task(false, "Not \\"done\\"") b', 'open box with escaped alt')
+  contains(text, '#kit-task(true, "Done")#h(kit-task-gap)a', 'done box')
+  contains(text, '#kit-task(false, "Not \\"done\\"")#h(kit-task-gap)b', 'open box with escaped alt')
   equal(text:find('\u{2610}', 1, true), nil, 'no ballot glyph left')
 end
 

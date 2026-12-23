@@ -15,6 +15,9 @@
   body
 })
 
+// Space between the box of a task and its text.
+#let kit-task-gap = 0.35em
+
 // Settings of the task lists, innermost last: `size` and `radius` of the box.
 #let kit-task-stack = state("kit-task-stack", ((size: 0.8em, radius: 2pt),))
 
@@ -48,13 +51,23 @@
 }
 
 // A task list: no bullet, the box of each task at the start of the line.
-// - items: the list, with a kit-task() call at the start of each task.
+// - items: the list, with a kit-task() call, then `h(kit-task-gap)`, at the
+//   start of each task.
 // - settings: `size` and `radius` of the boxes of this list.
 #let kit-task-list(items, settings: (:)) = {
   kit-task-stack.update(stack => stack + (stack.last() + settings,))
-  {
-    set list(marker: none, indent: 0pt, body-indent: 0pt)
-    items
+  context {
+    let hang = kit-task-stack.get().last().size.to-absolute() + kit-task-gap.to-absolute()
+    let children = if items.has("children") { items.children } else { (items,) }
+    set list(marker: none, indent: 0pt, body-indent: hang)
+    for child in children {
+      if child.func() == list.item {
+        list.item({
+          h(-hang)
+          child.body
+        })
+      } else { child }
+    }
   }
   kit-task-stack.update(stack => stack.slice(0, -1))
 }
