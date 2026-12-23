@@ -39,17 +39,17 @@ sha256() {
 }
 
 build() {
-	local dest="$1" file name other
+	local dest="$1" file name matches
 	if [[ -d "${dest}" && -n "$(ls -A "${dest}")" ]]; then
 		fail "${dest} is not empty; give a new folder, so that no old file enters the release."
 	fi
 	mkdir -p "${dest}"
 	for file in "${source_dir}"/*/*; do
 		[[ -f "${file}" ]] || fail "${file} is not a file; kit/ holds one level of folders."
-		name="$(basename "${file}")"
+		name="${file##*/}"
 		if [[ -e "${dest}/${name}" ]]; then
-			for other in "${source_dir}"/*/"${name}"; do break; done
-			fail "two files are named ${name}: ${other} and ${file}. Rename one."
+			matches=("${source_dir}"/*/"${name}")
+			fail "two files are named ${name}: ${matches[0]} and ${file}. Rename one."
 		fi
 		cp "${file}" "${dest}/${name}"
 	done
@@ -58,7 +58,7 @@ build() {
 
 # The licence is not in the list: `vendor.sh` fetches it from the tag.
 manifest() {
-	local version="$1" dest="$2" file sum
+	local version="$1" dest="$2" file name sum
 	[[ -f "${dest}/loader.lua" ]] || fail "${dest} holds no build; run build.sh ${dest} first."
 	cat <<YAML
   quarto-kit:
@@ -69,9 +69,10 @@ manifest() {
     files:
 YAML
 	for file in "${dest}"/*; do
-		[[ "$(basename "${file}")" != LICENSE ]] || continue
+		name="${file##*/}"
+		[[ "${name}" != LICENSE ]] || continue
 		sum="$(sha256 "${file}")"
-		printf '      %s:\n        sha256: "%s"\n        runtime: any\n' "$(basename "${file}")" "${sum}"
+		printf '      %s:\n        sha256: "%s"\n        runtime: any\n' "${name}" "${sum}"
 	done
 }
 

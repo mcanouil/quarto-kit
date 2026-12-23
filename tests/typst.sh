@@ -23,7 +23,7 @@ readonly parts=(tokens elements motifs chrome authors title toc closing workshop
 mkdir -p "${work}"
 quarto pandoc lua - "${build}" "${work}/meta.json" <<'LUA'
 local loader = dofile(arg[1] .. '/loader.lua')
-local ctx = loader.common('context').new({ name = 'test', labels = { get = tostring, all = function() return {} end } })
+local ctx = loader.common('context').new({ name = 'test' })
 local tokens = loader.common('palette').resolve({ preset = 'gold' }, 'light', nil, nil, ctx)
 local plain = {}
 for name, value in pairs(tokens) do plain[name] = value:gsub('#', '') end

@@ -29,6 +29,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      - name: Check the scripts
+        run: shellcheck scripts/*.sh tests/*.sh
+
       # The core needs Quarto 1.12.4, which is only on the pre-release channel
       # until Quarto 1.12 is released.
       - name: Setup Quarto
@@ -38,6 +41,3 @@ jobs:
 
       - name: Run the tests
         run: tests/run.sh
-
-      - name: Check the scripts
-        run: shellcheck scripts/*.sh tests/*.sh

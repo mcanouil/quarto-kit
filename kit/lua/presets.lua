@@ -64,11 +64,7 @@ function M.read(name, ctx)
   if not known then
     ctx.stop(string.format('unknown preset "%s"; use one of %s.', tostring(name), table.concat(names, ', ')))
   end
-  local path = loader.common_dir() .. name .. '.yml'
-  local file = io.open(path, 'r')
-  if file == nil then
-    ctx.stop('cannot open the preset file ' .. path .. '.')
-  end
+  local file = assert(io.open(loader.file(name .. '.yml'), 'r'))
   local text = file:read('a')
   file:close()
   local data = plain(pandoc.read('---\n' .. text .. '\n---\n', 'markdown').meta)
