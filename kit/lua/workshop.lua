@@ -465,14 +465,13 @@ function M.terminal_block(block, format, index, ctx, write_typst)
   if lines == nil then
     return nil
   end
-  local label = ctx.label('kit-terminal')
+  if attribute(block, 'code-window-auto-label') == nil then
+    block.attributes['code-window-auto-label'] = ctx.label('kit-terminal')
+  end
   if format == 'typst' then
-    if attribute(block, 'code-window-auto-label') == nil then
-      block.attributes['code-window-auto-label'] = label
-    end
     return (write_typst or terminal.typst)(lines, { block = block }), '', lines
   end
-  local result = terminal[format](lines, { block = block, index = index, label = label })
+  local result = terminal[format](lines, { block = block, index = index })
   return pandoc.Blocks({ result.block }), result.css, lines
 end
 

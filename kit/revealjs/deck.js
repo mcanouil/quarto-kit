@@ -86,17 +86,17 @@
   // Rounding of the layout at a fraction of a pixel.
   const SLACK = 1;
 
-  const outOfFlow = (element) => /absolute|fixed/.test(getComputedStyle(element).position);
-  const scrolls = (element) => /auto|scroll|hidden/.test(getComputedStyle(element).overflowY);
-
   // Lowest edge of the content of an element on screen. A box that scrolls ends
   // at its own edge, and an aside at the foot of the slide is not content.
   const contentBottom = (element) => {
     let bottom = -Infinity;
     for (const child of element.children) {
       const rect = child.getBoundingClientRect();
-      if ((rect.width === 0 && rect.height === 0) || outOfFlow(child) || child.matches("aside, .aside")) continue;
-      bottom = Math.max(bottom, rect.bottom, scrolls(child) ? -Infinity : contentBottom(child));
+      if ((rect.width === 0 && rect.height === 0) || child.matches("aside, .aside")) continue;
+      const { position, overflowY } = getComputedStyle(child);
+      if (/absolute|fixed/.test(position)) continue;
+      const scrolls = /auto|scroll|hidden/.test(overflowY);
+      bottom = Math.max(bottom, rect.bottom, scrolls ? -Infinity : contentBottom(child));
     }
     return bottom;
   };
@@ -107,7 +107,7 @@
   const floorOf = (slide, scale) => {
     const top = slide.getBoundingClientRect().top;
     const offset = Reveal.isPrintView() ? 0 : parseFloat(slide.style.top) || 0;
-    const room = parseFloat(slide.dataset.kitPadding ?? getComputedStyle(slide).paddingBottom);
+    const room = parseFloat(getComputedStyle(slide).paddingBottom);
     const floor = top + (Reveal.getConfig().height - offset - room) * scale;
     const footer = Reveal.isPrintView() ? slide.parentElement.querySelector(":scope > .footer") : document.querySelector(".reveal > .footer");
     const line = footer && footer.getBoundingClientRect();
@@ -167,19 +167,21 @@
   // With reduced motion, `a11y.scss` gives each property a transition of 0.01ms,
   // and a size read during a transition is the old one, so the class
   // `kit-measuring` stops the transitions.
-  const fitSlide = (slide) => {
-    if (!slide || slide.offsetWidth === 0 || slide.classList.contains("stack")) return;
+  const measuring = (slide, fit) => {
     slide.classList.add("kit-measuring");
-    fitContent(slide);
+    fit();
     slide.getBoundingClientRect();
     slide.classList.remove("kit-measuring");
+  };
+  const fitSlide = (slide) => {
+    if (!slide || slide.offsetWidth === 0 || slide.classList.contains("stack")) return;
+    measuring(slide, () => fitContent(slide));
   };
   const fitContent = (slide) => {
     const print = Reveal.isPrintView();
     if (slide.classList.contains("scrollable") && !print) return;
     clearScrolling(slide);
     slide.style.paddingBottom = "";
-    delete slide.dataset.kitPadding;
     const tables = [...slide.querySelectorAll("table")]
       .filter((table) => table.offsetWidth > 0)
       .map((table) => ({ table, box: boxOf(table), size: 100 }));
@@ -201,12 +203,17 @@
     const floor = floorOf(slide, scale);
     const excess = () => (contentBottom(slide) - floor) / scale;
     const tallest = () => Math.max(...tables.map(({ table }) => table.offsetHeight));
-    if (excess() > SLACK) tables.forEach(({ table }) => table.classList.add("kit-table-fitted"));
-    for (let step = 0; step < 12 && excess() > SLACK && tables.some(({ size }) => size > TABLE_MIN); step++) {
-      const ratio = Math.max(0.5, 1 - excess() / tallest());
-      tables.forEach((entry) => resize(entry, entry.size * ratio - 0.5));
+    let extra = excess();
+    if (extra > SLACK && tables.length > 0) {
+      tables.forEach(({ table }) => table.classList.add("kit-table-fitted"));
+      extra = excess();
     }
-    if (excess() > SLACK) {
+    for (let step = 0; step < 12 && extra > SLACK && tables.some(({ size }) => size > TABLE_MIN); step++) {
+      const ratio = Math.max(0.5, 1 - extra / tallest());
+      tables.forEach((entry) => resize(entry, entry.size * ratio - 0.5));
+      extra = excess();
+    }
+    if (extra > SLACK) {
       tables.forEach((entry) => {
         entry.table.classList.remove("kit-table-fitted");
         resize(entry, entry.fitted);
@@ -217,11 +224,10 @@
       const over = (table.getBoundingClientRect().bottom - floor) / scale;
       const room = table.offsetHeight - over;
       const wide = table.offsetWidth > box.clientWidth + SLACK;
-      if (over > SLACK && room > Reveal.getConfig().height / 4) setScrolling(box, room, label("kit-table-scroll", "Scrollable table"));
-      else if (wide) setScrolling(box, table.offsetHeight, label("kit-table-scroll", "Scrollable table"));
+      const tall = over > SLACK && room > Reveal.getConfig().height / 4;
+      if (tall || wide) setScrolling(box, tall ? room : table.offsetHeight, label("kit-table-scroll", "Scrollable table"));
     });
     if (excess() > SLACK) {
-      slide.dataset.kitPadding = parseFloat(getComputedStyle(slide).paddingBottom);
       slide.style.paddingBottom = "0";
       setScrolling(slide, (floor - slide.getBoundingClientRect().top) / scale, label("kit-deck-scroll", "Scrollable slide"));
     }
@@ -240,13 +246,12 @@
       fitSlide(slide);
       const height = Reveal.getComputedSlideSize(window.innerWidth, window.innerHeight).height;
       const pageHeight = Math.floor(height * (1 + Reveal.getConfig().margin)) + Reveal.getConfig().pdfPageHeightOffset;
-      slide.classList.add("kit-measuring");
-      const flows = contentBottom(slide) - floorOf(slide, 1) > SLACK;
-      page.style.setProperty("--kit-page-height", `${pageHeight}px`);
-      page.classList.toggle("kit-flow", flows);
-      page.style.height = `${pageHeight}px`;
-      slide.getBoundingClientRect();
-      slide.classList.remove("kit-measuring");
+      measuring(slide, () => {
+        const flows = contentBottom(slide) - floorOf(slide, 1) > SLACK;
+        page.style.setProperty("--kit-page-height", `${pageHeight}px`);
+        page.classList.toggle("kit-flow", flows);
+        page.style.height = `${pageHeight}px`;
+      });
     });
   };
 

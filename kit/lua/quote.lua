@@ -7,6 +7,9 @@
 --- that ends the quote, or a last paragraph that starts with a dash. The glue
 --- writes the quote and its attribution for each format.
 
+local loader = dofile((debug.getinfo(1, 'S').source:match('^@(.*[/\\])') or './') .. 'loader.lua')
+local str = loader.vendor('string')
+
 local M = {}
 
 --- @type string[] Dashes that mark an attribution, longest first.
@@ -17,7 +20,7 @@ M.DASHES = { '---', '--', '\u{2014}', '\u{2013}' }
 --- @param tag string Tag, for example `<footer>`
 --- @return boolean
 local function is_html_tag(block, tag)
-  return block.t == 'RawBlock' and block.format:match('^html') ~= nil and block.text:match('^%s*(.-)%s*$') == tag
+  return block.t == 'RawBlock' and block.format:match('^html') ~= nil and str.trim(block.text) == tag
 end
 
 --- Answer the content of the `<footer>` that ends a quote.

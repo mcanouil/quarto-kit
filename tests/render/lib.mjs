@@ -9,13 +9,14 @@
 import { execFileSync } from "node:child_process";
 import { launch } from "./browser.mjs";
 
-export const browser = await launch(process.argv[2]);
-const { evaluate } = browser;
+// The checks of a PDF give no browser.
+export const browser = process.argv[2] ? await launch(process.argv[2]) : null;
+const evaluate = (...args) => browser.evaluate(...args);
 let failed = 0;
 
 /** Close the browser, and exit with the outcome of the checks. */
 export const finish = async () => {
-  await browser.close();
+  await browser?.close();
   process.exit(failed ? 1 : 0);
 };
 

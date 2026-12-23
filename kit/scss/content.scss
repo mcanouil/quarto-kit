@@ -70,6 +70,8 @@ ul.task-list {
 
 // On a phone, the contents button of the mobile-toc extension shows its icon
 // only, so it covers less text. Its label stays in the page as its name.
+// Upstream: none filed (mobile-toc shows its label at every width)
+// Remove when: mobile-toc shows only the icon on a narrow screen.
 @media (max-width: 400px) {
   body .mobile-toc-pill {
     justify-content: center;
@@ -78,12 +80,7 @@ ul.task-list {
   }
 
   body .mobile-toc-pill-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+    @include kit-visually-hidden;
   }
 }
 

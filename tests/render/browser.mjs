@@ -25,7 +25,7 @@ const until = async (what, ask) => {
   throw new Error(`no ${what} after 30 s`);
 };
 
-/** Start the browser, and answer `open`, `evaluate`, `press`, `pdf`, `picture` and `close`. */
+/** Start the browser, and answer `open`, `evaluate`, `press`, `pdf` and `close`. */
 export const launch = async (binary) => {
   const profile = mkdtempSync(join(tmpdir(), "kit-render-"));
   const child = spawn(
@@ -122,15 +122,11 @@ export const launch = async (binary) => {
     const { data } = await send("Page.printToPDF", { printBackground: true, paperWidth: 8.27, paperHeight: 11.69, ...options });
     writeFileSync(file, Buffer.from(data, "base64"));
   };
-  const picture = async (file, full = false) => {
-    const { data } = await send("Page.captureScreenshot", { captureBeyondViewport: full });
-    writeFileSync(file, Buffer.from(data, "base64"));
-  };
   const close = async () => {
     const closed = new Promise((resolve) => child.once("exit", resolve));
     child.kill();
     await closed;
     rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   };
-  return { open, evaluate, press, pdf, picture, close };
+  return { open, evaluate, press, pdf, close };
 };

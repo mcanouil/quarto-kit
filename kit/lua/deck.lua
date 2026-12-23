@@ -360,18 +360,10 @@ local function slot_content(slot, logo, resolve, numbered)
     return footer_field(slot.value, logo, resolve), false
   end
   if slot.kind == 'fields' then
-    local content = pandoc.Inlines({})
-    local marks = pandoc.Inlines({})
-    for _, name in ipairs(slot.value) do
-      local part = footer_field(name, logo, resolve)
-      if #part > 0 then
-        local into = name == 'logo' and marks or content
-        if #into > 0 then
-          into:insert(pandoc.Space())
-        end
-        into:extend(part)
-      end
-    end
+    local content = slots.content(slot, function(field)
+      return field.value == 'logo' and pandoc.Inlines({}) or footer_field(field.value, logo, resolve)
+    end)
+    local marks = slots.slot_names(slot, 'logo') and footer_field('logo', logo, resolve) or pandoc.Inlines({})
     if #content > 0 and (#marks > 0 or numbered) then
       return pandoc.Inlines({
         pandoc.Span(content, { class = 'kit-slot-text' }),

@@ -528,10 +528,7 @@ html.print-pdf .reveal .slides .pdf-page.kit-flow {
     break-inside: auto !important;
   }
 
-  h2 {
-    break-inside: avoid;
-  }
-
+  h2,
   tr {
     break-inside: avoid;
   }

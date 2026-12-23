@@ -64,8 +64,7 @@ check_folder() {
 	local failed=0
 	case "$1" in
 	paper)
-		pdftotext -bbox paper.pdf words.html
-		node check.mjs words.html || failed=1
+		node check.mjs || failed=1
 		expect "paper-pdf-ua-1" "a PDF that veraPDF accepts as PDF/UA-1" verapdf_ua1 paper.pdf
 		;;
 	*)

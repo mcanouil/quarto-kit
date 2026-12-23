@@ -1,24 +1,15 @@
 /**
  * Render checks of the Typst document, from the words of its PDF.
  *
- * Usage: node check.mjs <words.html from pdftotext -bbox>
+ * Usage: node check.mjs, in the folder of paper.pdf
  *
  * @license MIT
  * @copyright 2026 Mickaël Canouil
  * @author Mickaël Canouil
  */
-import { readFileSync } from "node:fs";
+import { check, finish, words } from "../lib.mjs";
 
-const pages = readFileSync(process.argv[2], "utf8").split("<page ").slice(1).map((page) =>
-  [...page.matchAll(/<word xMin="([\d.-]+)" yMin="([\d.-]+)" xMax="([\d.-]+)" yMax="([\d.-]+)">([^<]*)</g)]
-    .map(([, left, top, right, bottom, text]) => ({ left: +left, top: +top, right: +right, bottom: +bottom, text })));
-let failed = 0;
-const check = (name, problem) => {
-  const passed = problem.length === 0;
-  if (!passed) failed += 1;
-  console.log(`${passed ? "ok" : "not ok"} - ${name}`);
-  if (!passed) console.log(`#   ${JSON.stringify(problem)}`);
-};
+const pages = words("paper.pdf").map((page) => page.words);
 const pageOf = (text) => pages.find((page) => page.some((word) => word.text.startsWith(text))) ?? [];
 const find = (text) => pageOf(text).find((word) => word.text.startsWith(text));
 const sameLine = (a, b) => Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5 * Math.min(a.bottom - a.top, b.bottom - b.top);
@@ -37,4 +28,4 @@ check("V22 task-indent", Math.abs(second.left - task.left) > 1 ? [`"${second.tex
 const nested = find("NESTEDPLAIN");
 const bullet = pageOf("NESTEDPLAIN").find((word) => sameLine(word, nested) && word.right <= nested.left && word.text.length <= 1);
 check("C13 nested-bullet", [bullet ? "" : "no bullet", nested.left > task.left + 2 ? "" : `the item starts at ${nested.left}, the task at ${task.left}`].filter(Boolean));
-process.exit(failed ? 1 : 0);
+await finish();

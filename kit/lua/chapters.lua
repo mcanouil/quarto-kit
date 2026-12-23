@@ -151,12 +151,12 @@ function M.mark_parts(blocks)
   return result
 end
 
---- Answer the book item that a marker block announces.
+--- Answer the type of the book item that a marker block announces.
 --- Upstream: none filed (filters have no API for the type of a book item)
 --- Remove when: Quarto gives filters the type of a book item.
 --- @param block pandoc.Block
---- @return table|nil Book item, with `bookItemType`, or nil when the block is not a marker
-local function book_item(block)
+--- @return string|nil `bookItemType`, or nil when the block is not a marker
+local function book_item_type(block)
   if block.t ~= 'RawBlock' or block.format ~= 'html' then
     return nil
   end
@@ -164,20 +164,19 @@ local function book_item(block)
   if encoded == nil then
     return nil
   end
-  local item = quarto.json.decode(quarto.base64.decode(encoded))
-  return item.bookItemType ~= nil and item or nil
+  return quarto.json.decode(quarto.base64.decode(encoded)).bookItemType
 end
 
---- Answer whether a block holds a book item marker of type appendix: the
---- marker itself, or the part divider that Quarto wraps around it.
+--- Answer the type of the book item that a block holds: the marker itself, or
+--- the part divider that Quarto wraps around it.
 --- @param block pandoc.Block
---- @return boolean|nil `true` for an appendix, `false` for another book item, nil for no marker
-local function appendix_marker(block)
+--- @return string|nil `bookItemType`, or nil for no marker
+local function item_type(block)
   local blocks = block.t == 'Div' and block.content or { block }
   for _, inner in ipairs(blocks) do
-    local item = book_item(inner)
-    if item ~= nil then
-      return item.bookItemType == 'appendix'
+    local kind = book_item_type(inner)
+    if kind ~= nil then
+      return kind
     end
   end
   return nil
@@ -195,9 +194,9 @@ function M.number_appendices(blocks)
   local result = pandoc.Blocks({})
   local is_book, started = false, false
   for _, block in ipairs(blocks) do
-    local appendix = appendix_marker(block)
-    is_book = is_book or appendix ~= nil
-    if appendix and not started then
+    local kind = item_type(block)
+    is_book = is_book or kind ~= nil
+    if kind == 'appendix' and not started then
       started = true
       local start = pandoc.RawBlock('typst', APPENDIX_START)
       if block.t == 'Div' then

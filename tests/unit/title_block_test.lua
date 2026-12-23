@@ -1,11 +1,8 @@
 local helpers = require('helpers')
 local contains, equal = helpers.contains, helpers.equal
 
-local HERE = pandoc.path.directory(debug.getinfo(1, 'S').source:sub(2))
-local KIT = pandoc.path.join({ HERE, '..', '..', '_extensions', 'kit', '_vendor', 'quarto-kit' })
-
 local function title_block(metadata)
-  local handle = assert(io.open(pandoc.path.join({ KIT, 'title-block.html' }), 'r'))
+  local handle = assert(io.open(helpers.loader.file('title-block.html'), 'r'))
   local template = pandoc.template.compile(handle:read('a'))
   handle:close()
   metadata['kit-title-block'] = pandoc.MetaMap({ region = true, kicker = 'Kicker' })
