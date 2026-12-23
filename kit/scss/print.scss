@@ -74,11 +74,12 @@ $kit-print-dark-light-scheme: false !default;
     color: $kit-print-ink !important;
   }
 
-  .kit-title-block .kit-title-motif,
   .kit-dark-surface code span {
     color: inherit !important;
   }
 
+  #title-block-header.kit-title-block > .kit-title-motif,
+  .kit-title-block .kit-motif-clear,
   .kit-toc-meta,
   .kit-copy-link {
     display: none;
