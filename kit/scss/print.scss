@@ -127,6 +127,14 @@ $kit-print-dark-light-scheme: false !default;
     overflow-wrap: anywhere;
   }
 
+  // Pandoc prints a line of code with `text-indent: -5em; padding-left: 5em`,
+  // so a line with another padding starts out of the block and loses its text.
+  html pre.sourceCode code > span.kit-line-highlight {
+    width: auto;
+    margin-inline: 0;
+    padding-inline: 5em 0;
+  }
+
   // A floated marker is taller than a printed line, so it pushes the next
   // marker to the side. Each marker sits at the start of its line instead.
   html pre.code-annotation-code > code.sourceCode {
