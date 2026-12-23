@@ -517,5 +517,28 @@
 			if (tab) pane.dataset.kitTab = tab.textContent.trim();
 		});
 
+		// Listing filter: a category or a filter text changes the items with no
+		// message, so a screen reader says nothing. A status region gives the
+		// number of items that are left. list.js fires no DOM event, so the
+		// region follows the items and the "no match" message of Quarto.
+		// Upstream: none filed (WCAG 4.1.3)
+		// Remove when: Quarto announces the result of a listing filter.
+		// Not SCSS: a live region is a DOM change, which CSS cannot make.
+		const listingLabel = labels["kit-listing-count"] || "Matching items: {n}";
+		document.querySelectorAll(".quarto-listing").forEach((listing) => {
+			const list = window["quarto-listings"]?.[listing.id];
+			if (!list) return;
+			const status = document.createElement("div");
+			status.className = "kit-listing-status visually-hidden";
+			status.setAttribute("role", "status");
+			listing.after(status);
+			const total = list.matchingItems.length;
+			let shown = total;
+			list.on("updated", () => {
+				if (list.matchingItems.length === shown) return;
+				shown = list.matchingItems.length;
+				status.textContent = listingLabel.replace("{n}", shown);
+			});
+		});
 	});
 </script>
