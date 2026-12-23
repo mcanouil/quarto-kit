@@ -59,6 +59,43 @@
   kit-task-stack.update(stack => stack.slice(0, -1))
 }
 
+// Answer a table whose columns take the width of their content, fitted to the
+// text column: as it is when it fits, else with a smaller padding and smaller
+// text, down to the smallest size. A table that does not fit at that size goes
+// into `wide`, when the type has a margin column to use, else stays at that
+// size and breaks its long words. A table with widths of its own
+// (`tbl-colwidths`) stays as it is.
+// - body: a block that holds one table.
+// - wide: function that widens a block into the margin column, or none.
+// - compact-inset-x: horizontal padding of a cell of a table that does not fit.
+// - min-size: smallest text size.
+#let kit-fit-table(body, wide: none, compact-inset-x: 0.35em, min-size: 8pt) = {
+  let it = if body.func() == table { body } else if body.has("children") {
+    body.children.find(c => c.func() == table)
+  }
+  if it == none { return body }
+  let columns = it.at("columns", default: auto)
+  if type(columns) == array and columns.any(c => c != auto) { return body }
+  layout(size => {
+    if measure(it).width <= size.width { return it }
+    let compact = {
+      set table(inset: (x: compact-inset-x, y: 0.5em))
+      it
+    }
+    let scale = size.width / measure(compact).width
+    let floor = min-size / text.size
+    if scale >= floor {
+      set text(size: scale * 1em)
+      compact
+    } else if wide != none {
+      wide(kit-fit-table(body, compact-inset-x: compact-inset-x, min-size: min-size))
+    } else {
+      set text(size: floor * 1em, hyphenate: true)
+      compact
+    }
+  })
+}
+
 // Answer the specification of a callout: type, appearance, titled, title,
 // body and icon. A callout is titled when Quarto passes a title that is not
 // empty.
