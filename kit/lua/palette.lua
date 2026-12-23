@@ -26,7 +26,8 @@ local M = {}
 --- @field from string Colour before the lift.
 --- @field to string Colour after the lift.
 --- @field ratio number Lowest ratio before the lift.
---- @field goal number Ratio that the lift reached.
+--- @field reached number Lowest ratio after the lift, under the goal when no mix reaches it.
+--- @field goal number Ratio that the lift aims for.
 --- @field scheme string `light` or `dark`.
 
 --- @type number Contrast goal of text, WCAG 2.2 criterion 1.4.3.
@@ -191,20 +192,29 @@ local function weakest(fg, backgrounds)
 end
 
 --- Lift a foreground until it reaches the goal on every background: mix it
---- towards black on a light first background, or towards white on a dark one.
+--- towards black on a light first background, or towards white on a dark one,
+--- then the other way when that direction does not reach the goal.
 --- @param fg string Hex colour
 --- @param backgrounds string[] Hex colours
 --- @param goal number
---- @return string Hex colour, black or white when no mix reaches the goal
+--- @return string Hex colour, the mix with the highest lowest ratio when none reaches the goal
+--- @return number Lowest ratio of that colour on the backgrounds
 function M.lift(fg, backgrounds, goal)
-  local target = M.is_light(backgrounds[1]) and BLACK or WHITE
-  for step = 0, 100 do
-    local candidate = M.mix(target, fg, step / 100)
-    if weakest(candidate, backgrounds) >= goal then
-      return candidate
+  local targets = M.is_light(backgrounds[1]) and { BLACK, WHITE } or { WHITE, BLACK }
+  local best, reached = fg, 0
+  for _, target in ipairs(targets) do
+    for step = 0, 100 do
+      local candidate = M.mix(target, fg, step / 100)
+      local ratio = weakest(candidate, backgrounds)
+      if ratio >= goal then
+        return candidate, ratio
+      end
+      if ratio > reached then
+        best, reached = candidate, ratio
+      end
     end
   end
-  return target
+  return best, reached
 end
 
 --- @type { [1]: string, [2]: fun(t: table<string, string>, hues: table<string, string>): string }[]
@@ -360,11 +370,11 @@ function M.resolve(source, scheme, overrides, settings, ctx)
     end
     local ratio, index = weakest(tokens[token], backgrounds)
     if ratio < goal then
-      local to = M.lift(tokens[token], backgrounds, goal)
+      local to, reached = M.lift(tokens[token], backgrounds, goal)
       if explicit[token] then
         lifted[#lifted + 1] = {
           token = token, against = names[index], from = tokens[token], to = to,
-          ratio = ratio, goal = goal, scheme = scheme,
+          ratio = ratio, reached = reached, goal = goal, scheme = scheme,
         }
       end
       tokens[token] = to
@@ -373,15 +383,19 @@ function M.resolve(source, scheme, overrides, settings, ctx)
   return tokens, lifted
 end
 
---- Write one warning per lifted pair: token, background, old and new colour, old ratio.
+--- Write one warning per lifted pair: token, background, old and new colour, old ratio,
+--- and the ratio reached when it is under the goal.
 --- @param lifted KitLift[]
 --- @param ctx KitContext
 function M.report(lifted, ctx)
   for _, lift in ipairs(lifted) do
-    ctx.warn(string.format(
-      'the colour %s of "%s" has %.2f:1 on "%s" in the %s scheme, under %.1f:1; it is lifted to %s. '
-        .. 'Set a colour with more contrast to keep your own.',
-      lift.from, lift.token, lift.ratio, lift.against, lift.scheme or 'document', lift.goal or M.GOAL, lift.to))
+    local outcome = 'it is lifted to ' .. lift.to .. '. Set a colour with more contrast to keep your own.'
+    if lift.reached < lift.goal then
+      outcome = string.format('no mix with black or white reaches it on every background, so %s is used, with %.2f:1. '
+        .. 'Set backgrounds that are closer to each other.', lift.to, lift.reached)
+    end
+    ctx.warn(string.format('the colour %s of "%s" has %.2f:1 on "%s" in the %s scheme, under %.1f:1; %s',
+      lift.from, lift.token, lift.ratio, lift.against, lift.scheme, lift.goal, outcome))
   end
 end
 
