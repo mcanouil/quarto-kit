@@ -210,32 +210,55 @@ local function csl_names(value)
   return #names > 0 and names or nil
 end
 
---- Answer a CSL date from a map with `date-parts`, or from an ISO date.
+--- Answer the year, the month and the day of an ISO date: `YYYY`, `YYYY-MM`
+--- or `YYYY-MM-DD`, with or without a time.
+--- @param value string
+--- @return integer[] Parts, empty when the value is no ISO date
+local function iso_parts(value)
+  local date = value:gsub('[T ]%d%d:.*$', '')
+  local year, rest = date:match('^(%d%d%d%d)(.*)$')
+  local month, day = (rest or ''):match('^%-(%d%d?)%-(%d%d?)$')
+  month = month or (rest or ''):match('^%-(%d%d?)$')
+  local parts = { tonumber(year), tonumber(month), tonumber(day) }
+  if year == nil or (rest ~= '' and month == nil) or (parts[2] or 1) > 12 or (parts[3] or 1) > 31 then
+    return {}
+  end
+  return parts
+end
+
+--- Answer a CSL date from a map with `date-parts`, or from an ISO date. Any
+--- other text warns and gives no date, because its numbers have no known order.
 --- @param value any
+--- @param key string Key of the date, for the message
+--- @param ctx KitContext
 --- @return table|nil
-local function csl_date(value)
-  local parts = {}
+local function csl_date(value, key, ctx)
+  local parts, written = {}, value
   if pandoc.utils.type(value) == 'table' and value['date-parts'] ~= nil then
     for _, part in ipairs(value['date-parts'][1] or {}) do
       parts[#parts + 1] = tonumber(pandoc.utils.stringify(part))
     end
+    written = value.raw or value.literal
   else
-    for part in pandoc.utils.stringify(value):gmatch('%d+') do
-      parts[#parts + 1] = tonumber(part)
-      if #parts == 3 then
-        break
-      end
-    end
+    parts = iso_parts(text(value))
   end
-  return #parts > 0 and { ['date-parts'] = { parts } } or nil
+  if #parts > 0 then
+    return { ['date-parts'] = { parts } }
+  end
+  if text(written) ~= '' then
+    ctx.warn(string.format('the date "%s" of the citation (%s) is not an ISO date, so the entry leaves it out; '
+      .. 'use YYYY, YYYY-MM or YYYY-MM-DD.', text(written), key))
+  end
+  return nil
 end
 
 --- Answer the CSL item of the page: the keys of `citation`, with the title,
 --- the authors, the date, the language, the DOI and the abstract of the page
 --- where `citation` has none.
 --- @param meta table Document metadata
+--- @param ctx KitContext
 --- @return table|nil Nil when `citation` is absent or false
-function M.citation_item(meta)
+function M.citation_item(meta, ctx)
   local citation = meta.citation
   if citation == nil or citation == false then
     return nil
@@ -248,7 +271,7 @@ function M.citation_item(meta)
     if NAME_KEYS[key] then
       item[key] = csl_names(value)
     elseif DATE_KEYS[key] then
-      item[key] = csl_date(value)
+      item[key] = csl_date(value, key, ctx)
     elseif not SKIP_KEYS[key] then
       item[UPPER_KEYS[key:lower()] or key] = plain(value)
     end
@@ -261,7 +284,7 @@ function M.citation_item(meta)
     item.author = csl_names(meta['by-author'] or {})
   end
   if citation.issued == nil and meta.date ~= nil then
-    item.issued = csl_date(meta.date)
+    item.issued = csl_date(meta.date, 'date', ctx)
   end
   if item.language == nil and meta.lang ~= nil then
     item.language = pandoc.utils.stringify(meta.lang)
@@ -281,9 +304,10 @@ end
 --- Answer the "cite as" entry of the page, formatted by citeproc with the
 --- page `csl`. A number or a label in the margin of the entry is left out.
 --- @param meta table Document metadata
+--- @param ctx KitContext
 --- @return pandoc.Inlines|nil Nil when the page has no citation
-function M.citation(meta)
-  local item = M.citation_item(meta)
+function M.citation(meta, ctx)
+  local item = M.citation_item(meta, ctx)
   if item == nil then
     return nil
   end
@@ -410,7 +434,7 @@ function M.blocks(meta, format, settings, ctx)
     end
   end
   if settings.citation ~= false and format ~= 'html' then
-    local entry = M.citation(meta)
+    local entry = M.citation(meta, ctx)
     if entry ~= nil and format == 'typst' then
       blocks:extend(citation_typst(entry, settings, ctx))
     elseif entry ~= nil then

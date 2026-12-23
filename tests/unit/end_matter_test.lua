@@ -95,4 +95,29 @@ cases['citation-uses-document-date'] = function()
   equal(item.issued['date-parts'][1][1], 2025, 'the date of the citation wins')
 end
 
+cases['citation-date-needs-iso'] = function()
+  local ctx, warnings = helpers.ctx()
+  local function issued(value)
+    local item = end_matter.citation_item({ citation = { issued = value } }, ctx)
+    return item.issued and table.concat(item.issued['date-parts'][1], ', ')
+  end
+  equal(issued('2026'), '2026', 'year')
+  equal(issued('2026-01'), '2026, 1', 'year and month')
+  equal(issued('2026-01-05T10:00:00Z'), '2026, 1, 5', 'date with a time')
+  equal(#warnings, 0, 'no warning for ISO dates')
+  equal(issued('5 January 2026'), nil, 'no date')
+  equal(#warnings, 1, 'one warning')
+  contains(warnings[1], '"5 January 2026"', 'the warning names the value')
+  equal(issued('2026-13-05'), nil, 'no month 13')
+end
+
+cases['citation-date-unread-by-quarto'] = function()
+  local ctx, warnings = helpers.ctx()
+  local item = end_matter.citation_item({ citation = { issued = {
+    ['date-parts'] = pandoc.List({ pandoc.List({ '', '', '' }) }), raw = '2026-01-01/2026-02-05',
+  } } }, ctx)
+  equal(item.issued, nil, 'no date')
+  contains(warnings[1], '"2026-01-01/2026-02-05"', 'the warning names what the author wrote')
+end
+
 return cases
