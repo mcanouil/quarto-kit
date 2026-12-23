@@ -88,4 +88,11 @@ cases['end-matter-place-after-refs'] = function()
   equal(pandoc.utils.stringify(placed[2]), 'm', 'at the end')
 end
 
+cases['citation-uses-document-date'] = function()
+  local item = end_matter.citation_item({ citation = {}, date = '2026-01-05' }, (helpers.ctx()))
+  equal(table.concat(item.issued['date-parts'][1], ', '), '2026, 1, 5', 'date of the document')
+  item = end_matter.citation_item({ citation = { issued = '2025' }, date = '2026-01-05' }, (helpers.ctx()))
+  equal(item.issued['date-parts'][1][1], 2025, 'the date of the citation wins')
+end
+
 return cases

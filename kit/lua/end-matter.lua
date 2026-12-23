@@ -231,8 +231,8 @@ local function csl_date(value)
 end
 
 --- Answer the CSL item of the page: the keys of `citation`, with the title,
---- the authors, the language, the DOI and the abstract of the page where
---- `citation` has none.
+--- the authors, the date, the language, the DOI and the abstract of the page
+--- where `citation` has none.
 --- @param meta table Document metadata
 --- @return table|nil Nil when `citation` is absent or false
 function M.citation_item(meta)
@@ -259,6 +259,9 @@ function M.citation_item(meta)
   end
   if item.author == nil then
     item.author = csl_names(meta['by-author'] or {})
+  end
+  if citation.issued == nil and meta.date ~= nil then
+    item.issued = csl_date(meta.date)
   end
   if item.language == nil and meta.lang ~= nil then
     item.language = pandoc.utils.stringify(meta.lang)
