@@ -148,4 +148,18 @@ cases['authors-credit-matrix-compact'] = function()
   equal(authors.credit_matrix(list, ctx, false).legend, nil, 'no legend when full')
 end
 
+cases['authors-credit-initials-clash'] = function()
+  local ctx = helpers.ctx(document.LABELS)
+  local function head(...)
+    local list = {}
+    for index, name in ipairs({ ... }) do
+      list[index] = { name = name, roles = { { term = 'software' } } }
+    end
+    return table.concat(authors.credit_matrix(list, ctx, true).head, ' ', 2)
+  end
+  equal(head('Ana Author', 'Bo Baker'), 'AA BB', 'no clash')
+  equal(head('Ana Author', 'Alan Adams', 'Bo Baker'), 'AnAu AlAd BB', 'two authors with the same initials')
+  equal(head('Ana Author', 'Ana Author'), 'AA1 AA2', 'two authors with the same name')
+end
+
 return cases

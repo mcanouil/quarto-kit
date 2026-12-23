@@ -528,21 +528,57 @@ M.CREDIT_CONTRIBUTED = '\u{2022}'
 --- @type string[] Degrees of contribution, in legend order.
 local CREDIT_DEGREES = { 'lead', 'equal', 'supporting', 'contributed' }
 
---- Answer the initials of a name, for example `AA` for `Ana Author`.
+--- Answer the first letters of each word of a name: `AA` for `Ana Author`, or
+--- `AnAu` with a length of 2.
 --- @param name string
+--- @param length integer Letters of each word
 --- @return string
-local function initials(name)
-  local letters = {}
+local function abbreviate(name, length)
+  local parts = {}
   for word in name:gmatch('%S+') do
-    letters[#letters + 1] = pandoc.text.upper(pandoc.text.sub(word, 1, 1))
+    parts[#parts + 1] = pandoc.text.upper(pandoc.text.sub(word, 1, 1)) .. pandoc.text.sub(word, 2, length)
   end
-  return table.concat(letters)
+  return table.concat(parts)
+end
+
+--- Answer a short name for each author, each one different: the initials, with
+--- more letters of each word when two authors share them, or with a number when
+--- two authors have the same name.
+--- @param list KitAuthor[]
+--- @return string[]
+local function short_names(list)
+  local longest = 1
+  for _, author in ipairs(list) do
+    longest = math.max(longest, pandoc.text.len(author.name))
+  end
+  local result, repeats = {}, {}
+  for length = 1, longest do
+    local count = {}
+    for _, author in ipairs(list) do
+      local short = abbreviate(author.name, length)
+      count[short] = (count[short] or 0) + 1
+    end
+    for index, author in ipairs(list) do
+      local short = abbreviate(author.name, length)
+      if result[index] == nil and count[short] == 1 then
+        result[index] = short
+      end
+    end
+  end
+  for index, author in ipairs(list) do
+    if result[index] == nil then
+      local full = abbreviate(author.name, longest)
+      repeats[full] = (repeats[full] or 0) + 1
+      result[index] = abbreviate(author.name, 1) .. repeats[full]
+    end
+  end
+  return result
 end
 
 --- Answer the CRediT matrix of the authors: the roles as rows, in order of
 --- first use, and the authors as columns. Full: the columns are the names
 --- and each cell holds the label of the degree (lead, equal, supporting,
---- else contributed). Compact: the columns are the initials, each cell
+--- else contributed). Compact: the columns are short names, each cell
 --- holds a mark (L, E, S, or a bullet), and a legend line explains the marks used.
 --- @param list KitAuthor[]
 --- @param ctx KitContext
@@ -574,8 +610,9 @@ function M.credit_matrix(list, ctx, compact)
     return nil
   end
   local head = { ctx.label('kit-credit-role') }
-  for _, author in ipairs(list) do
-    head[#head + 1] = compact and initials(author.name) or author.name
+  local short = compact and short_names(list)
+  for index, author in ipairs(list) do
+    head[#head + 1] = short and short[index] or author.name
   end
   local legend
   if compact then
