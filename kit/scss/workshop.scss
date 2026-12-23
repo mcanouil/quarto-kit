@@ -23,6 +23,23 @@ $kit-ws-radius: 0.25rem !default;
 // prerequisites would touch.
 .quarto-layout-row:has(> .kit-ws) {
   gap: 1rem;
+
+  // Under this width Quarto stacks the cells in a column, so each card needs
+  // the full width.
+  @media (max-width: 767.98px) {
+    align-items: stretch;
+  }
+}
+
+// The title bar is flush with the card. Quarto gives a paragraph in a layout
+// cell a margin, so this rule needs the higher specificity, and the card cuts
+// the bar to its own rounded corners.
+.kit-ws > p.kit-ws-head.kit-ws-head {
+  margin: 0;
+}
+
+.kit-ws:has(> p.kit-ws-head) {
+  overflow: clip;
 }
 
 .kit-ws-body {
