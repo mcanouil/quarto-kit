@@ -78,11 +78,13 @@
   if photo.alt == none { pdf.artifact(picture) } else { picture }
 }
 
-// Answer one affiliation as one line: name, department, city and country.
+// Answer one affiliation as one line: name, department, city and country. The
+// name links to the URL of the affiliation.
 // - places: false for the name only.
 #let kit-affiliation-line(affiliation, places: true) = {
-  if not places { return affiliation.name }
-  (affiliation.name, affiliation.department, affiliation.city, affiliation.country).filter(it => it != none).join(", ")
+  let name = if affiliation.url != none { link(affiliation.url, affiliation.name) } else { affiliation.name }
+  if not places { return name }
+  (name, affiliation.department, affiliation.city, affiliation.country).filter(it => it != none).join(", ")
 }
 
 // Answer one author.
