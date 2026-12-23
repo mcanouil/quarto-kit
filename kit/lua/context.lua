@@ -61,12 +61,12 @@ function M.new(spec)
 
   function ctx.guard(fn)
     return function(...)
-      local ok, result = pcall(fn, ...)
-      if not ok then
-        io.stderr:write(prefixed(result), '\n')
+      local results = table.pack(pcall(fn, ...))
+      if not results[1] then
+        io.stderr:write(prefixed(results[2]), '\n')
         os.exit(1)
       end
-      return result
+      return table.unpack(results, 2, results.n)
     end
   end
 

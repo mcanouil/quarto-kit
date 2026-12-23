@@ -121,4 +121,11 @@ cases['data-uri-kind'] = function()
   raises(function() data_uri.kind('logo.bmp', 'logo') end, 'must be an svg', 'unknown kind')
 end
 
+cases['context-guard-keeps-every-result'] = function()
+  local element, continue = helpers.ctx().guard(function(value) return value, false end)('element')
+  equal(element, 'element', 'first result')
+  equal(continue, false, 'second result, which stops the traversal')
+  equal(select('#', helpers.ctx().guard(function() return nil, false end)()), 2, 'a first result of nil')
+end
+
 return cases
