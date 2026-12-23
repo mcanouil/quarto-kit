@@ -1,4 +1,4 @@
---- Unit tests of `common/lua/terminal.lua`.
+--- Unit tests of `terminal.lua`.
 ---
 --- @license MIT
 --- @copyright 2026 Mickaël Canouil

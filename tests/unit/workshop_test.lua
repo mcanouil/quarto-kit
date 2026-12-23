@@ -1,4 +1,4 @@
---- Unit tests of `common/lua/workshop.lua`.
+--- Unit tests of `workshop.lua`.
 ---
 --- @license MIT
 --- @copyright 2026 Mickaël Canouil
@@ -419,7 +419,7 @@ cases['workshop-typst-answer-link-sticks'] = function()
 end
 
 cases['workshop-typst-answer-link-after-terminal'] = function()
-  local code = pandoc.CodeBlock('$ ls', pandoc.Attr('', { 'terminal' }))
+  local code = pandoc.CodeBlock('$ ls', pandoc.Attr('', { 'bash', 'terminal' }))
   local terminal = helpers.loader.common('terminal')
   local call = terminal.typst(terminal.parse(code, (helpers.ctx())), { block = code })
   local out = linked_exercise({ pandoc.Para('One.'), call[1] })
