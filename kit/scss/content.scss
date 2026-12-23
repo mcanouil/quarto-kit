@@ -33,6 +33,12 @@ main :is(img, video, svg[viewBox]) {
   height: auto;
 }
 
+// Quarto keeps a cross-reference on one line (`.quarto-xref`), so a reference to
+// a long title makes the page wider than a phone (WCAG 1.4.10).
+main a.quarto-xref {
+  white-space: normal;
+}
+
 // A numbered equation has the minimum width that MathJax 4 sets on its
 // container, so the box that scrolls is the span that Pandoc writes around it.
 // With `overflow-x: auto` alone the box also scrolls down, and the hidden copy of
