@@ -120,4 +120,9 @@ cases['citation-date-unread-by-quarto'] = function()
   contains(warnings[1], '"2026-01-01/2026-02-05"', 'the warning names what the author wrote')
 end
 
+cases['citation-follows-lang'] = function()
+  local meta = { title = 'Une page', lang = 'fr', citation = { issued = '2026-01-05' } }
+  contains(pandoc.utils.stringify(end_matter.citation(meta, (helpers.ctx()))), 'janvier', 'French month')
+end
+
 return cases

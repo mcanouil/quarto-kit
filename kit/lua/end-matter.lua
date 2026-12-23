@@ -302,7 +302,7 @@ function M.citation_item(meta, ctx)
 end
 
 --- Answer the "cite as" entry of the page, formatted by citeproc with the
---- page `csl`. A number or a label in the margin of the entry is left out.
+--- page `csl` in the language of the page. A number or a label in the margin of the entry is left out.
 --- @param meta table Document metadata
 --- @param ctx KitContext
 --- @return pandoc.Inlines|nil Nil when the page has no citation
@@ -315,6 +315,7 @@ function M.citation(meta, ctx)
   if meta.csl ~= nil then
     doc.meta.csl = meta.csl
   end
+  doc.meta.lang = meta.lang
   local entry
   pandoc.utils.citeproc(doc).blocks:walk({
     Div = function(div)
