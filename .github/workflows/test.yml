@@ -1,0 +1,43 @@
+name: Test
+
+# CITATION.cff is in the paths so that the version bump pull request of a
+# release, which changes only CITATION.cff and CHANGELOG.md, gets a check run.
+# The land step of release.yml waits for that check.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - "kit/**"
+      - "scripts/**"
+      - "tests/**"
+      - "CITATION.cff"
+      - ".github/workflows/test.yml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    # A draft is skipped, so a work in progress does not spend runner minutes.
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # The core needs Quarto 1.12.4, which is only on the pre-release channel
+      # until Quarto 1.12 is released.
+      - name: Setup Quarto
+        uses: quarto-dev/quarto-actions/setup@v2
+        with:
+          version: pre-release
+
+      - name: Run the tests
+        run: tests/run.sh
+
+      - name: Check the scripts
+        run: shellcheck scripts/*.sh tests/*.sh
