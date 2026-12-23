@@ -96,6 +96,28 @@
   })
 }
 
+// Keep the text and the equations of a document inside the text block. Typst
+// breaks a word only where it can hyphenate it, so a string of 40 characters or
+// more can break after any of them. A block equation that would touch its
+// number takes smaller text, down to the smallest size.
+// - body: the content of the document.
+// - min-size: smallest text size of an equation.
+// Usage: `#show: kit-fit-body`.
+#let kit-fit-body(body, min-size: 6pt) = {
+  show regex("[^\s\u{200B}]{40,}"): it => it.text.clusters().join(sym.zws)
+  show math.equation.where(block: true): it => {
+    if it.numbering == none { return it }
+    layout(size => {
+      let equation = measure(math.equation(block: true, numbering: none, it.body)).width
+      let number = measure(numbering(it.numbering, ..counter(math.equation).get())).width
+      let needed = equation + 2 * (number + 1em.to-absolute())
+      set text(size: calc.max(size.width / needed, min-size / text.size) * 1em) if needed > size.width
+      it
+    })
+  }
+  body
+}
+
 // Answer the specification of a callout: type, appearance, titled, title,
 // body and icon. A callout is titled when Quarto passes a title that is not
 // empty.
