@@ -51,18 +51,22 @@
 }
 
 // A task list: no bullet, the box of each task at the start of the line.
+// A wrapped line starts under the first word of its task. A list inside a task
+// has the bullets and the indents of a list outside of it.
 // - items: the list, with a kit-task() call, then `h(kit-task-gap)`, at the
 //   start of each task.
 // - settings: `size` and `radius` of the boxes of this list.
 #let kit-task-list(items, settings: (:)) = {
   kit-task-stack.update(stack => stack + (stack.last() + settings,))
   context {
+    let outer = (marker: list.marker, indent: list.indent, body-indent: list.body-indent)
     let hang = kit-task-stack.get().last().size.to-absolute() + kit-task-gap.to-absolute()
     let children = if items.has("children") { items.children } else { (items,) }
     set list(marker: none, indent: 0pt, body-indent: hang)
     for child in children {
       if child.func() == list.item {
         list.item({
+          set list(..outer)
           h(-hang)
           child.body
         })
