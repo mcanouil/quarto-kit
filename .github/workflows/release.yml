@@ -1,0 +1,104 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version bump type (patch/minor/major)"
+        required: false
+        default: "minor"
+        type: choice
+        options: [patch, minor, major]
+      merge-timeout:
+        description: "Seconds to wait for the version bump pull request to merge"
+        required: false
+        default: 1800
+        type: number
+
+# A release pushes a branch and creates a tag, so two at once would race. Queue
+# rather than cancel: a cancelled release leaves its bump pull request behind.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      # A push made with the default token triggers no workflow, which leaves
+      # the bump pull request without the checks its auto-merge waits for.
+      - name: Get the token
+        id: token
+        uses: mcanouil/release-actions/token@v1
+        with:
+          app-id: ${{ vars.APP_ID }}
+          app-key: ${{ secrets.APP_KEY }}
+
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          token: ${{ steps.token.outputs.token }}
+
+      # CITATION.cff carries the version. A core file does not repeat it,
+      # because a new version would change the checksum of an unchanged file.
+      - name: Bump the version
+        id: bump
+        uses: mcanouil/release-actions/bump@v1
+        with:
+          bump: ${{ inputs.version }}
+          ecosystems: citation
+
+      - name: Land the bump
+        id: land
+        uses: mcanouil/release-actions/land@v1
+        with:
+          mode: pull-request
+          files: ${{ steps.bump.outputs.files }}
+          version: ${{ steps.bump.outputs.version }}
+          message: "ci: bump version for release :rocket:"
+          branch: ci/bump-version
+          merge-timeout: ${{ inputs.merge-timeout }}
+          token: ${{ steps.token.outputs.token }}
+
+      - name: Setup Quarto
+        uses: quarto-dev/quarto-actions/setup@v2
+        with:
+          version: pre-release
+
+      - name: Run the tests
+        run: tests/run.sh
+
+      # The manifest is the block to paste under `sources:` in the
+      # `_dependencies.yml` of an extension.
+      - name: Build the assets
+        env:
+          VERSION: ${{ steps.bump.outputs.version }}
+        run: |
+          set -euo pipefail
+          scripts/build.sh dist/kit
+          scripts/build.sh --manifest "${VERSION}" dist/kit > dist/manifest.yml
+
+      - name: Compose the release body
+        id: notes
+        uses: mcanouil/release-actions/notes@v1
+        with:
+          notes-file: ${{ steps.bump.outputs.notes-file }}
+          section-heading: ""
+
+      - name: Release on GitHub
+        uses: mcanouil/release-actions/release@v1
+        with:
+          version: ${{ steps.bump.outputs.version }}
+          body-file: ${{ steps.notes.outputs.body-file }}
+          title: "Quarto Kit {version}"
+          target: ${{ steps.land.outputs.sha }}
+          assets: |
+            dist/kit/*
+            dist/manifest.yml
+          token: ${{ steps.token.outputs.token }}

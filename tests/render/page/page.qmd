@@ -1,0 +1,106 @@
+---
+title: "Render checks of a page"
+author:
+  - name: Ana Author
+date: 2026-12-23
+format:
+  @format@-html:
+    toc: true
+bibliography: refs.bib
+lang: en-GB
+---
+
+## A long heading of the first section of the page, so a reference to it is wider than a phone {#sec-long}
+
+A citation is @doe2026, and a bracketed one is [@roe2026, p. 12].
+<a href="#sec-long" class="quarto-xref">A cross-reference to a chapter with a long title that is wider than a phone</a>.
+
+$$
+\int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi} \quad\text{and}\quad L(\theta) = \prod_{i=1}^{n} \frac{1}{\sqrt{2\pi\sigma^2}} \exp\left(-\frac{(x_i - \mu)^2}{2\sigma^2}\right) + \frac{a_1 + a_2 + a_3 + a_4 + a_5 + a_6}{b_1 b_2 b_3}
+$$ {#eq-long}
+
+## Table
+
+| Identifier | Name of the item | Description of the item in a long cell | Category | Subcategory | Value 1 | Value 2 | Value 3 | Value 4 | LastColumn |
+|---:|:---|:---|:---:|:---:|---:|---:|---:|---:|:---|
+| 1 | Alpha | The first row has a long description that wraps in a narrow cell | A | A1 | 1.234 | 12.345 | 123.456 | 1234.567 | A note |
+| 2 | Beta | The second row | B | B2 | 2.345 | 23.456 | 234.567 | 2345.678 | None |
+
+: A wide table. {#tbl-wide}
+
+## Code
+
+```{.python code-line-numbers="2"}
+import numpy as np  # <1>
+highlighted_line = np.zeros(3)  # <2>
+third_line = "a long line of code that goes on after the edge of the text block, so that print has to wrap it, to its LASTWORD"  # <3>
+```
+
+1. The first note.
+2. The second note.
+3. The third note.
+
+```{.python code-line-numbers="2"}
+first_plain_line = 1
+marked_plain_line = 2
+```
+
+```{.bash .terminal}
+$ quarto render document.qmd
+```
+
+## Callouts
+
+::: {.callout-warning collapse="true"}
+## A collapsed warning
+
+COLLAPSEDTEXT is in the body of the warning.
+:::
+
+::: {.callout-note}
+## A note with a title
+
+The body of the note, with a [link](https://example.com).
+:::
+
+::: {.callout-tip}
+## A tip with a title
+
+The body of the tip.
+:::
+
+::: {.callout-important}
+## An important title
+
+The body.
+:::
+
+::: {.callout-caution}
+## A caution with a title
+
+The body.
+:::
+
+## Tabs
+
+::: {.panel-tabset}
+
+### First tab name
+
+FIRSTPANEL is the text of the first tab.
+
+### Second tab name
+
+SECONDPANEL is the text of the second tab.
+
+:::
+
+## Tasks
+
+- [x] A task that is done.
+- [ ] A task with a long text that wraps over more than one line on a phone, so the second line must start under the first word.
+
+## References
+
+::: {#refs}
+:::

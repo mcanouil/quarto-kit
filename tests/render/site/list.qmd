@@ -1,0 +1,7 @@
+---
+title: "A listing"
+listing:
+  contents: posts
+  type: default
+  categories: true
+---
