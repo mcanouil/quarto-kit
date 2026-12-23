@@ -14,6 +14,7 @@ local str = loader.vendor('string')
 local metadata = loader.vendor('metadata')
 local data_uri = loader.common('data-uri')
 local escape = loader.common('escape')
+local text = loader.common('context').text
 
 local M = {}
 
@@ -28,17 +29,6 @@ M.SIZES = { 'medium', 'small', 'large' }
 
 --- @type table<string, boolean> Sizes of a brand logo, as a set.
 local IS_SIZE = { small = true, medium = true, large = true }
-
---- Answer a metadata value as text, or nil when it is empty.
---- @param value any
---- @return string|nil
-local function text(value)
-  if value == nil then
-    return nil
-  end
-  local result = type(value) == 'string' and value or pandoc.utils.stringify(value)
-  return result ~= '' and result or nil
-end
 
 --- Answer whether a file exists.
 --- @param path string

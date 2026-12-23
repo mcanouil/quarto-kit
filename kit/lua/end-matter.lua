@@ -17,6 +17,7 @@
 local loader = dofile((debug.getinfo(1, 'S').source:match('^@(.*[/\\])') or './') .. 'loader.lua')
 local authors = loader.common('authors')
 local escape = loader.common('escape')
+local text_of = loader.common('context').text
 
 local M = {}
 
@@ -55,16 +56,6 @@ local UPPER_KEYS = { doi = 'DOI', url = 'URL', isbn = 'ISBN', issn = 'ISSN', pmc
 --- @type table<string, boolean> Keys of `citation` that are not CSL fields.
 local SKIP_KEYS = { ['id'] = true, ['pdf-url'] = true, ['abstract-url'] = true, ['eissn'] = true }
 
---- Answer a metadata value as text.
---- @param value any
---- @return string Text, empty for nil
-local function text(value)
-  if value == nil then
-    return ''
-  end
-  return type(value) == 'string' and value or pandoc.utils.stringify(value)
-end
-
 --- Answer a metadata value as inlines.
 --- @param value any
 --- @return pandoc.Inlines
@@ -75,7 +66,7 @@ local function to_inlines(value)
   elseif kind == 'Blocks' then
     return pandoc.utils.blocks_to_inlines(value)
   end
-  return pandoc.Inlines(text(value))
+  return pandoc.Inlines(text_of(value) or '')
 end
 
 --- Answer the text of one funding source or recipient, as Quarto normalises
@@ -86,9 +77,9 @@ local function funder_text(entry)
   if entry.name ~= nil then
     return authors.name_of(entry)
   elseif entry.institution ~= nil then
-    return text(entry.institution.name or entry.institution)
+    return text_of(entry.institution.name or entry.institution) or ''
   end
-  return text(entry.text)
+  return text_of(entry.text) or ''
 end
 
 --- Join the texts of a list of sources or recipients, or answer nil.
@@ -114,7 +105,7 @@ function M.funding(meta, ctx)
   local blocks = pandoc.Blocks({})
   local items = {}
   for _, group in ipairs(meta.funding or {}) do
-    if text(group.statement) ~= '' then
+    if text_of(group.statement) then
       blocks:insert(pandoc.Para(to_inlines(group.statement)))
     end
     for _, award in ipairs(group.awards or {}) do
@@ -123,8 +114,8 @@ function M.funding(meta, ctx)
       if source ~= nil then
         parts[#parts + 1] = source
       end
-      if text(award.id) ~= '' then
-        parts[#parts + 1] = '(' .. text(award.id) .. ')'
+      if text_of(award.id) then
+        parts[#parts + 1] = '(' .. text_of(award.id) .. ')'
       end
       local line = table.concat(parts, ' ')
       if recipients ~= nil then
@@ -240,14 +231,14 @@ local function csl_date(value, key, ctx)
     end
     written = value.raw or value.literal
   else
-    parts = iso_parts(text(value))
+    parts = iso_parts(text_of(value) or '')
   end
   if #parts > 0 then
     return { ['date-parts'] = { parts } }
   end
-  if text(written) ~= '' then
+  if text_of(written) then
     ctx.warn(string.format('the date "%s" of the citation (%s) is not an ISO date, so the entry leaves it out; '
-      .. 'use YYYY, YYYY-MM or YYYY-MM-DD.', text(written), key))
+      .. 'use YYYY, YYYY-MM or YYYY-MM-DD.', text_of(written), key))
   end
   return nil
 end

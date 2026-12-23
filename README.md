@@ -9,7 +9,7 @@ You're welcome to read it and borrow from it, but its interface follows what the
 ## Requirements
 
 - Quarto 1.12.4 or later.
-- [`quarto-lua-modules`](https://github.com/mcanouil/quarto-lua-modules) 2.21.1 or later, vendored beside the core, with `colour.lua`, `logging.lua`, `metadata.lua` and `string.lua`.
+- [`quarto-lua-modules`](https://github.com/mcanouil/quarto-lua-modules) 2.21.1 or later, vendored beside the core, with `colour.lua`, `engine.lua`, `logging.lua`, `metadata.lua` and `string.lua`.
 
 ## Vendoring
 
