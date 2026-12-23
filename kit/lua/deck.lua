@@ -394,6 +394,23 @@ local function slot_content(slot, logo, resolve, numbered)
   return pandoc.Inlines({}), false
 end
 
+--- @type table<KitContext, table<string, boolean>> Slots that `warn_page` has named, by context.
+local warned = setmetatable({}, { __mode = 'k' })
+
+--- Warn that a slot other than the right one names `page`, once for each
+--- slot, because each slide with its own footer resolves the slots again.
+--- @param name string Slot name
+--- @param ctx KitContext
+local function warn_page(name, ctx)
+  warned[ctx] = warned[ctx] or {}
+  if warned[ctx][name] then
+    return
+  end
+  warned[ctx][name] = true
+  ctx.warn(string.format('footer.%s names page, but a deck shows the slide number at the right only, so it is left out; '
+    .. 'move page to footer.right.', name))
+end
+
 --- Answer the three footer slots of a deck, as spans. The slots share one
 --- row with no script that measures them: the centre slot in the middle and
 --- the side slots in the rest, each on up to two lines. Reveal.js draws the
@@ -406,9 +423,10 @@ end
 --- @param furniture { footer: { left: table, centre: table, right: table } } Slots from `slots.furniture`
 --- @param logo string|nil Logo HTML, the light and the dark image, for the `logo` field
 --- @param settings { resolve: fun(slot: table): pandoc.Inlines, own: pandoc.Inlines|nil, number: boolean|nil } `resolve`: content of a slot that is not `page`, `chapter` or `logo`; `own`: the footer text of the author, which takes the centre slot; `number`: Reveal.js draws the slide number (default true)
+--- @param ctx KitContext Warns when `page` is in the left or the centre slot
 --- @return pandoc.Inlines slots Three spans
 --- @return boolean page Whether the right slot names `page`
-function M.footer(furniture, logo, settings)
+function M.footer(furniture, logo, settings, ctx)
   assert(type(settings) == 'table' and type(settings.resolve) == 'function',
     'deck.footer: give settings.resolve, the function that answers the content of a slot.')
   local footer = furniture.footer
@@ -418,6 +436,9 @@ function M.footer(furniture, logo, settings)
     local slot = footer[name]
     if name == 'centre' and settings.own ~= nil and #settings.own > 0 then
       slot = { kind = 'text', value = settings.own }
+    end
+    if name ~= 'right' and settings.number ~= false and names_field(slot, 'page') then
+      warn_page(name, ctx)
     end
     local classes = { 'kit-slot', 'kit-slot-' .. name }
     local numbered = name == 'right' and page and settings.number ~= false
