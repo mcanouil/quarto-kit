@@ -302,21 +302,28 @@
     document.fonts.addEventListener("loadingdone", fitPages);
     window.addEventListener("beforeprint", fitPages);
   }
-  const run = () => {
-    watchStates();
-    nameControls();
+  const whenReady = (run) => {
+    if (Reveal.isReady()) run();
+    else Reveal.on("ready", run);
+  };
+  const whenLoaded = (run) => {
+    if (document.readyState === "complete") run();
+    else window.addEventListener("load", run);
+  };
+
+  // A slow image or script delays the load event, and the reader can change the
+  // slide before it, so the fit starts as soon as Reveal.js is ready.
+  whenReady(() => {
     if (Reveal.isPrintView()) return;
     const fitCurrent = () => fitSlide(Reveal.getCurrentSlide());
     Reveal.on("slidechanged", fitCurrent);
     Reveal.on("resize", fitCurrent);
     document.fonts.ready.then(fitCurrent);
     document.fonts.addEventListener("loadingdone", fitCurrent);
-  };
-  const start = () => {
-    if (Reveal.isReady()) run();
-    else Reveal.on("ready", run);
-  };
-
-  if (document.readyState === "complete") start();
-  else window.addEventListener("load", start);
+    whenLoaded(fitCurrent);
+  });
+  whenLoaded(() => whenReady(() => {
+    watchStates();
+    nameControls();
+  }));
 })();
