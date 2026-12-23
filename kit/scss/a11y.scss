@@ -136,6 +136,7 @@ html .code-copy-outer-scaffold:has(> div.sourceCode > pre.visually-hidden) > .co
 // draw it at rest, in the colours of the preset.
 // Upstream: none filed (the overlay scroll bar is a setting of the system).
 .kit-table-scroll,
+span.math.display,
 div.sourceCode > pre {
   &::-webkit-scrollbar {
     height: 0.5rem;

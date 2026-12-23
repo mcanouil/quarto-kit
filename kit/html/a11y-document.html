@@ -477,5 +477,37 @@
 			box.addEventListener("focusout", () => syncTableBox(box));
 			tableBoxes.observe(box);
 		});
+
+		// Wide equations: `content.scss` lets the span around a display equation
+		// scroll on its own. While it scrolls, it is a named group in the Tab
+		// order, as the box of a table is. MathJax draws the equation later, so
+		// its size is watched too.
+		// Upstream: none filed (WCAG 1.4.10, 2.1.1)
+		// Remove when: Quarto gives a display equation a scroll box.
+		// Not SCSS: a tab stop and a name are DOM changes, which CSS cannot make.
+		const equationLabel = labels["kit-math-scroll"] || "Scrollable equation";
+		const syncEquationBox = (box) => {
+			const scrolls = box.scrollWidth - box.clientWidth > 1;
+			if (scrolls === box.hasAttribute("tabindex")) return;
+			if (scrolls) {
+				box.setAttribute("tabindex", "0");
+				box.setAttribute("role", "group");
+				box.setAttribute("aria-label", equationLabel);
+			} else if (box !== document.activeElement) {
+				["tabindex", "role", "aria-label"].forEach((name) => box.removeAttribute(name));
+			}
+		};
+		const equationSizes = new ResizeObserver((entries) => {
+			new Set(entries.map((entry) => entry.target.closest("span.math.display"))).forEach((box) => {
+				if (box) syncEquationBox(box);
+			});
+		});
+		document.querySelectorAll("main span.math.display").forEach((box) => {
+			const watch = () => [box, ...box.children].forEach((element) => equationSizes.observe(element));
+			watch();
+			new MutationObserver(watch).observe(box, { childList: true });
+			box.addEventListener("focusout", () => syncEquationBox(box));
+		});
+
 	});
 </script>

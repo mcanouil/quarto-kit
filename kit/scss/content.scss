@@ -33,10 +33,13 @@ main :is(img, video, svg[viewBox]) {
   height: auto;
 }
 
-// A box with `overflow-x: auto` alone also scrolls down, and the hidden copy of
+// A numbered equation has the minimum width that MathJax 4 sets on its
+// container, so the box that scrolls is the span that Pandoc writes around it.
+// With `overflow-x: auto` alone the box also scrolls down, and the hidden copy of
 // the equation that MathJax keeps for screen readers is taller than the box.
-mjx-container[display="true"],
-.katex-display {
+main span.math.display {
+  display: block;
+  max-width: 100%;
   overflow-x: auto;
   overflow-y: hidden;
 }
