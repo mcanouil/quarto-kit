@@ -274,6 +274,16 @@
 
   if (!window.Reveal) return;
 
+  // MathJax 2 draws with the STIX fonts of macOS when it finds them. Chromium
+  // does not show their script letters, such as `\\mathcal{L}`, so the deck uses
+  // the web fonts of MathJax, as on a system without STIX. The maths plugin
+  // loads MathJax after this script, which leaves the time to set it up.
+  // Upstream: none filed (MathJax 2 has no more releases; Quarto uses it for decks)
+  // Remove when: Quarto uses a later MathJax for Reveal.js.
+  if (!window.MathJax && /mathjax@2|mathjax\/2/i.test(Reveal.getConfig().math?.mathjax ?? "")) {
+    window.MathJax = { "HTML-CSS": { availableFonts: ["TeX"] } };
+  }
+
   // This script loads after Reveal.initialize, so pdf-ready can fire before
   // the listener exists. paginate skips a page that has a footer.
   const printPages = () => {
