@@ -1,0 +1,7 @@
+---
+title: "Post one"
+date: 2026-12-23
+categories: [alpha]
+---
+
+Text.

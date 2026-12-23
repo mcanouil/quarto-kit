@@ -1,0 +1,35 @@
+---
+title: "Render checks of a paper"
+author:
+  - name: Ana Author
+    email: ana@example.com
+    corresponding: true
+  - name: Bob Author
+format:
+  @format@-typst:
+    keep-typ: true
+lang: en
+---
+
+## Table
+
+| Identifier | Name of the item | Description of the item in a long cell | Category | Subcategory | Value 1 | Value 2 | Value 3 | Value 4 | LastColumn |
+|---:|:---|:---|:---:|:---:|---:|---:|---:|---:|:---|
+| 1 | Alpha | The first row has a long description that wraps in a narrow cell | A | A1 | 1.234 | 12.345 | 123.456 | 1234.567 | A note |
+| 2 | Beta | The second row | B | B2 | 2.345 | 23.456 | 234.567 | 2345.678 | None |
+
+## Words
+
+Averyveryverylongunbreakablewordthatmustnotleavethetextblockbecauseithasnobreakpointatallxxxxxxxxxxxxxxxxxxxxxxxxx ends.
+
+$$
+L(\theta) = \prod_{i=1}^{n} \frac{1}{\sqrt{2\pi\sigma^2}} \exp\left(-\frac{(x_i - \mu)^2}{2\sigma^2}\right) + a_1 + a_2 + a_3 + a_4 + a_5 + a_6 + a_7 + a_8 + a_9 + b_1 + b_2 + b_3 + b_4 + b_5
+$$ {#eq-long}
+
+## Tasks
+
+- [x] A task that is done.
+- [ ] SECONDTASK with a long text that wraps over more than one line of the page, so that the start of the second line can be compared with the start of the first word of the task.
+
+    - NESTEDPLAIN item.
+    - Another nested item.

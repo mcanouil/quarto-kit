@@ -1,0 +1,173 @@
+---
+title: "Render checks of a deck"
+author: Ana Author
+format:
+  @format@-revealjs:
+    slide-number: true
+lang: de
+---
+
+## Wide {#wide}
+
+| Identifier | Name of the item | Description of the item in a long cell | Category | Subcategory | Value 1 | Value 2 | Value 3 | Value 4 | LastColumn |
+|---:|:---|:---|:---:|:---:|---:|---:|---:|---:|:---|
+| 1 | Alpha | The first row has a long description that wraps in a narrow cell | A | A1 | 1.234 | 12.345 | 123.456 | 1234.567 | A note |
+| 2 | Beta | The second row | B | B2 | 2.345 | 23.456 | 234.567 | 2345.678 | None |
+
+
+## Tall {#tall}
+
+| Number | Name | Text | First | Second |
+|---:|:---|:---|---:|---:|
+| 1 | Row 1 | Text of the row | 3 | 7 |
+| 2 | Row 2 | Text of the row | 6 | 14 |
+| 3 | Row 3 | Text of the row | 9 | 21 |
+| 4 | Row 4 | Text of the row | 12 | 28 |
+| 5 | Row 5 | Text of the row | 15 | 35 |
+| 6 | Row 6 | Text of the row | 18 | 42 |
+| 7 | Row 7 | Text of the row | 21 | 49 |
+| 8 | Row 8 | Text of the row | 24 | 56 |
+| 9 | Row 9 | Text of the row | 27 | 63 |
+| 10 | Row 10 | Text of the row | 30 | 70 |
+| 11 | Row 11 | Text of the row | 33 | 77 |
+| 12 | Row 12 | Text of the row | 36 | 84 |
+| 13 | Row 13 | Text of the row | 39 | 91 |
+| 14 | Row 14 | Text of the row | 42 | 98 |
+| 15 | Row 15 | Text of the row | 45 | 105 |
+| 16 | Row 16 | Text of the row | 48 | 112 |
+| 17 | Row 17 | Text of the row | 51 | 119 |
+| 18 | Row 18 | Text of the row | 54 | 126 |
+| 19 | Row 19 | Text of the row | 57 | 133 |
+| 20 | Row 20 | Text of the row | 60 | 140 |
+
+
+## Very tall {#very-tall}
+
+| Number | Name | Text | First | Second |
+|---:|:---|:---|---:|---:|
+| 1 | Row 1 | Text of the row | 3 | 7 |
+| 2 | Row 2 | Text of the row | 6 | 14 |
+| 3 | Row 3 | Text of the row | 9 | 21 |
+| 4 | Row 4 | Text of the row | 12 | 28 |
+| 5 | Row 5 | Text of the row | 15 | 35 |
+| 6 | Row 6 | Text of the row | 18 | 42 |
+| 7 | Row 7 | Text of the row | 21 | 49 |
+| 8 | Row 8 | Text of the row | 24 | 56 |
+| 9 | Row 9 | Text of the row | 27 | 63 |
+| 10 | Row 10 | Text of the row | 30 | 70 |
+| 11 | Row 11 | Text of the row | 33 | 77 |
+| 12 | Row 12 | Text of the row | 36 | 84 |
+| 13 | Row 13 | Text of the row | 39 | 91 |
+| 14 | Row 14 | Text of the row | 42 | 98 |
+| 15 | Row 15 | Text of the row | 45 | 105 |
+| 16 | Row 16 | Text of the row | 48 | 112 |
+| 17 | Row 17 | Text of the row | 51 | 119 |
+| 18 | Row 18 | Text of the row | 54 | 126 |
+| 19 | Row 19 | Text of the row | 57 | 133 |
+| 20 | Row 20 | Text of the row | 60 | 140 |
+| 21 | Row 21 | Text of the row | 63 | 147 |
+| 22 | Row 22 | Text of the row | 66 | 154 |
+| 23 | Row 23 | Text of the row | 69 | 161 |
+| 24 | Row 24 | Text of the row | 72 | 168 |
+| 25 | Row 25 | Text of the row | 75 | 175 |
+| 26 | Row 26 | Text of the row | 78 | 182 |
+| 27 | Row 27 | Text of the row | 81 | 189 |
+| 28 | Row 28 | Text of the row | 84 | 196 |
+| 29 | Row 29 | Text of the row | 87 | 203 |
+| 30 | Row 30 | Text of the row | 90 | 210 |
+| 31 | Row 31 | Text of the row | 93 | 217 |
+| 32 | Row 32 | Text of the row | 96 | 224 |
+| 33 | Row 33 | Text of the row | 99 | 231 |
+| 34 | Row 34 | Text of the row | 102 | 238 |
+| 35 | Row 35 | Text of the row | 105 | 245 |
+| 36 | Row 36 | Text of the row | 108 | 252 |
+| 37 | Row 37 | Text of the row | 111 | 259 |
+| 38 | Row 38 | Text of the row | 114 | 266 |
+| 39 | Row 39 | Text of the row | 117 | 273 |
+| 40 | Row 40 | Text of the row | 120 | 280 |
+| 41 | Row 41 | Text of the row | 123 | 287 |
+| 42 | Row 42 | Text of the row | 126 | 294 |
+| 43 | Row 43 | Text of the row | 129 | 301 |
+| 44 | Row 44 | Text of the row | 132 | 308 |
+| 45 | Row 45 | Text of the row | 135 | 315 |
+| 46 | Row 46 | Text of the row | 138 | 322 |
+| 47 | Row 47 | Text of the row | 141 | 329 |
+| 48 | Row 48 | Text of the row | 144 | 336 |
+| 49 | Row 49 | Text of the row | 147 | 343 |
+| 50 | Row 50 | Text of the row | 150 | 350 |
+| 51 | Row 51 | Text of the row | 153 | 357 |
+| 52 | Row 52 | Text of the row | 156 | 364 |
+| 53 | Row 53 | Text of the row | 159 | 371 |
+| 54 | Row 54 | Text of the row | 162 | 378 |
+| 55 | Row 55 | Text of the row | 165 | 385 |
+| 56 | Row 56 | Text of the row | 168 | 392 |
+| 57 | Row 57 | Text of the row | 171 | 399 |
+| 58 | Row 58 | Text of the row | 174 | 406 |
+| 59 | Row 59 | Text of the row | 177 | 413 |
+| 60 | Row 60 | Text of the row | 180 | 420 |
+
+
+## Column {#column}
+
+:::: {.columns}
+::: {.column width="50%"}
+
+| Number | Name | Text | First | Second |
+|---:|:---|:---|---:|---:|
+| 1 | Row 1 | Text of the row | 3 | 7 |
+| 2 | Row 2 | Text of the row | 6 | 14 |
+| 3 | Row 3 | Text of the row | 9 | 21 |
+| 4 | Row 4 | Text of the row | 12 | 28 |
+| 5 | Row 5 | Text of the row | 15 | 35 |
+| 6 | Row 6 | Text of the row | 18 | 42 |
+| 7 | Row 7 | Text of the row | 21 | 49 |
+| 8 | Row 8 | Text of the row | 24 | 56 |
+| 9 | Row 9 | Text of the row | 27 | 63 |
+| 10 | Row 10 | Text of the row | 30 | 70 |
+| 11 | Row 11 | Text of the row | 33 | 77 |
+| 12 | Row 12 | Text of the row | 36 | 84 |
+| 13 | Row 13 | Text of the row | 39 | 91 |
+| 14 | Row 14 | Text of the row | 42 | 98 |
+| 15 | Row 15 | Text of the row | 45 | 105 |
+| 16 | Row 16 | Text of the row | 48 | 112 |
+| 17 | Row 17 | Text of the row | 51 | 119 |
+| 18 | Row 18 | Text of the row | 54 | 126 |
+| 19 | Row 19 | Text of the row | 57 | 133 |
+| 20 | Row 20 | Text of the row | 60 | 140 |
+
+
+:::
+::: {.column width="50%"}
+Text beside the table.
+:::
+::::
+
+## Text {#text}
+
+Paragraph 1 of a slide with too much content, long enough to fill more than one line of the slide at the size of the text of the deck, as a real paragraph does.
+
+Paragraph 2 of a slide with too much content, long enough to fill more than one line of the slide at the size of the text of the deck, as a real paragraph does.
+
+Paragraph 3 of a slide with too much content, long enough to fill more than one line of the slide at the size of the text of the deck, as a real paragraph does.
+
+Paragraph 4 of a slide with too much content, long enough to fill more than one line of the slide at the size of the text of the deck, as a real paragraph does.
+
+Paragraph 5 of a slide with too much content, long enough to fill more than one line of the slide at the size of the text of the deck, as a real paragraph does.
+
+Paragraph 6 of a slide with too much content, long enough to fill more than one line of the slide at the size of the text of the deck, as a real paragraph does.
+
+Paragraph 7 of a slide with too much content, long enough to fill more than one line of the slide at the size of the text of the deck, as a real paragraph does.
+
+Paragraph 8 of a slide with too much content, long enough to fill more than one line of the slide at the size of the text of the deck, as a real paragraph does.
+
+
+
+## Short {#short}
+
+One line.
+
+## Script letters {#letters}
+
+$$
+\mathcal{L}(\theta)
+$$

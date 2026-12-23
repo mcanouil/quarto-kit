@@ -46,6 +46,14 @@ The tests build the core into the flat layout of a vendored copy, then run the u
 tests/run.sh
 ```
 
+The render checks need an extension that vendors the core.
+They render the documents of `tests/render/` with it, then check them in a browser and in the PDF.
+`EXTENSION_TEST_CHECKS` gives the path of the `checks` folder of `quarto-extension-test`, and `CHROME_PATH` the path of a Chromium-based browser:
+
+```bash
+tests/render.sh <repository>/_extensions/<name>
+```
+
 ## Licence
 
 [MIT](https://github.com/mcanouil/quarto-kit?tab=MIT-1-ov-file#readme).

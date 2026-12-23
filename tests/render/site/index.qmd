@@ -1,0 +1,9 @@
+---
+title: "A titled page"
+title-block-banner: true
+author:
+  - name: Ana Author
+    url: https://example.com
+---
+
+Text with a [link](untitled.qmd).
