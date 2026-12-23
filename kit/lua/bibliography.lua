@@ -55,10 +55,12 @@ local function cites(doc)
 end
 
 --- Put the bibliography of a Typst document in its first `#refs` division, at
---- any depth, and set `suppress-bibliography` so that the template of Quarto
---- does not write it a second time. A document that cites nothing gets no
---- bibliography, because Typst would write its heading alone. A document with
---- no `#refs` division stays as it is, and Quarto writes its bibliography.
+--- any depth, and clear the `bibliography` metadata so that the template of
+--- Quarto does not write it a second time: with `suppress-bibliography`, the
+--- template hides the second one but still writes it. A document that cites
+--- nothing gets no bibliography, because Typst would write its heading alone.
+--- A document with no `#refs` division stays as it is, and Quarto writes its
+--- bibliography.
 --- Upstream: https://github.com/quarto-dev/quarto-cli/issues/8710
 --- Remove when: the minimum Quarto version includes the fix.
 --- @param doc pandoc.Pandoc
@@ -82,7 +84,7 @@ function M.place(doc, settings)
     })
   end
   if placed then
-    meta['suppress-bibliography'] = true
+    meta.bibliography = nil
     doc.meta = meta
   end
   return doc

@@ -37,7 +37,7 @@ local BODY = 'See @a.\n\n# References\n\n::: {#refs}\n:::\n'
 cases['bibliography-fills-refs'] = function()
   local doc = bibliography.place(document(BODY), {})
   equal(raw(doc), '#bibliography(("my_refs.bib",), title: none)', 'call')
-  equal(doc.meta['suppress-bibliography'], true, 'the template writes no second one')
+  equal(doc.meta.bibliography, nil, 'the template writes no second one')
   equal(doc.blocks[3].identifier, 'refs', 'the division stays, so a link to it works')
 end
 
@@ -79,13 +79,13 @@ end
 cases['bibliography-without-refs'] = function()
   local doc = bibliography.place(document('See @a.\n'), {})
   equal(raw(doc), '', 'no call')
-  equal(doc.meta['suppress-bibliography'], nil, 'Quarto writes it at its place')
+  equal(doc.meta.bibliography ~= nil, true, 'Quarto writes it at its place')
 end
 
 cases['bibliography-without-citation'] = function()
   local doc = bibliography.place(document('Text.\n\n::: {#refs}\n:::\n'), {})
   equal(raw(doc), '', 'no call')
-  equal(doc.meta['suppress-bibliography'], true, 'no empty bibliography')
+  equal(doc.meta.bibliography, nil, 'no empty bibliography')
 end
 
 cases['bibliography-nocite'] = function()
@@ -98,7 +98,6 @@ cases['bibliography-none'] = function()
   local doc = document(BODY)
   doc.meta.bibliography = nil
   equal(raw(bibliography.place(doc, {})), '', 'no file')
-  equal(doc.meta['suppress-bibliography'], nil, 'nothing to hide')
 end
 
 cases['bibliography-suppressed-by-the-author'] = function()
