@@ -155,4 +155,40 @@ cases['chapters-intro-sentence-end'] = function()
   equal(intro('A **[bold *link*.](https://example.com)** Next.'), 'A bold link.', 'a sentence that ends inside nested marks')
 end
 
+--- Install a `quarto` stub that reads the markers of `book_item`.
+local function stub_book()
+  quarto = quarto or {}
+  quarto.base64 = { decode = function(encoded) return (encoded:gsub('_', '"')) end }
+  quarto.json = { decode = pandoc.json.decode }
+end
+
+--- Answer the marker that Quarto writes before a book item.
+local function book_item(kind)
+  return pandoc.RawBlock('html', '<!-- quarto-file-metadata: {_bookItemType_:_' .. kind .. '_} -->')
+end
+
+cases['chapters-number-appendices'] = function()
+  stub_book()
+  local blocks = pandoc.Blocks({
+    book_item('chapter'), pandoc.Header(1, 'One'),
+    pandoc.Div({ book_item('appendix'), pandoc.Header(1, 'Appendices') }, { class = 'quarto-book-part' }),
+    book_item('appendix'), pandoc.Header(1, 'Data'),
+  })
+  local result = chapters.number_appendices(blocks)
+  local text = typst(result)
+  equal(select(2, text:gsub('#kit%-part%.update%("appendix"%)', '')), 1, 'the appendices start once')
+  contains(text, '#set heading(numbering: "A.1")', 'numbering')
+  contains(result[3].content[1].text, '#counter(heading).update(0)', 'the start is inside the part divider')
+end
+
+cases['chapters-number-appendices-no-divider'] = function()
+  stub_book()
+  local result = chapters.number_appendices(pandoc.Blocks({ book_item('appendix'), pandoc.Header(1, 'Data') }))
+  contains(result[1].text, '#counter(heading).update(0)', 'the start is before the marker')
+end
+
+cases['chapters-number-appendices-no-book'] = function()
+  equal(chapters.number_appendices(doc('# One\n')), nil, 'a single document')
+end
+
 return cases
