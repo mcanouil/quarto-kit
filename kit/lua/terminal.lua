@@ -101,23 +101,32 @@ function M.css_identifier(value)
   end))
 end
 
+--- Answer the number of the first line of a code block, from `startFrom`.
+--- @param code_block pandoc.CodeBlock
+--- @return integer
+local function first_number(code_block)
+  return math.tointeger(tonumber(code_block.attributes.startFrom or '')) or 1
+end
+
 --- Answer the scoped style that draws the prompt before each command line.
---- Pandoc gives each line of a highlighted block the id `<block id>-<n>`.
+--- Pandoc gives each line of a highlighted block the id `<block id>-<n>`, and
+--- counts from `startFrom`.
 --- The empty alternative text and `user-select` keep the prompt out of the
 --- accessible text and out of a copy.
---- @param identifier string Identifier of the code block
+--- @param block pandoc.CodeBlock Code block, with an identifier
 --- @param lines KitTerminalLine[]
 --- @param numbered boolean|nil Draw the prompt after the line number, on its anchor
 --- @return string CSS, empty when no line has a prompt
-local function prompt_css(identifier, lines, numbered)
+local function prompt_css(block, lines, numbered)
   local rules = {}
-  local prefix = '#' .. M.css_identifier(identifier) .. '-'
+  local prefix = '#' .. M.css_identifier(block.identifier) .. '-'
+  local first = first_number(block)
   local target = numbered and ' > a::after' or '::before'
-  for number, line in ipairs(lines) do
+  for index, line in ipairs(lines) do
     if line.prompt ~= nil then
       local content = '"' .. line.prompt:gsub('\\', '\\\\'):gsub('"', '\\"') .. ' "'
       rules[#rules + 1] = string.format(
-        '%s%d%s { content: %s; content: %s / ""; }', prefix, number, target, content, content)
+        '%s%d%s { content: %s; content: %s / ""; }', prefix, first + index - 1, target, content, content)
     end
   end
   return table.concat(rules, '\n')
@@ -143,7 +152,7 @@ function M.html(lines, settings)
   if settings.label ~= nil and (block.attributes['code-window-auto-label'] or '') == '' then
     block.attributes['code-window-auto-label'] = settings.label
   end
-  return { block = block, css = prompt_css(block.identifier, lines, settings.numbered) }
+  return { block = block, css = prompt_css(block, lines, settings.numbered) }
 end
 
 --- Write a terminal for Reveal.js. The deck draws the lines as HTML does, with
