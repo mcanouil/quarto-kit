@@ -146,4 +146,13 @@ cases['chapters-intro-drops-notes'] = function()
   equal(select(2, text:gsub('<mark>', '')), 1, 'the paragraph keeps its identifier')
 end
 
+cases['chapters-intro-sentence-end'] = function()
+  local function intro(text)
+    return pandoc.utils.stringify(chapters.intro(doc('# One\n\n' .. text .. '\n'), 1))
+  end
+  equal(intro('Made in the U.S. today. Next.'), 'Made in the U.S. today.', 'initials end no sentence')
+  equal(intro('*It works. It is fast.* Next.'), 'It works.', 'a sentence that ends inside emphasis')
+  equal(intro('A **[bold *link*.](https://example.com)** Next.'), 'A bold link.', 'a sentence that ends inside nested marks')
+end
+
 return cases

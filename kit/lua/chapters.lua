@@ -141,7 +141,8 @@ function M.mark_parts(blocks)
 end
 
 --- Answer whether a string ends a sentence: it ends with a full stop, a
---- question mark or an exclamation mark, and it is not an abbreviation.
+--- question mark or an exclamation mark, and it is not an abbreviation or
+--- initials, such as "U.S.".
 --- @param text string
 --- @return boolean
 local function ends_sentence(text)
@@ -149,7 +150,33 @@ local function ends_sentence(text)
     return false
   end
   local word = text:gsub('^[%(%[\'"]+', ''):lower()
-  return not M.ABBREVIATIONS[word]
+  local initials = word:match('^%a%.%a') ~= nil and word:gsub('%a%.', '') == ''
+  return not (M.ABBREVIATIONS[word] or initials)
+end
+
+--- @type table<string, boolean> Inlines whose text can hold the end of a sentence.
+local MARKS = {
+  Emph = true, Strong = true, Underline = true, Strikeout = true, SmallCaps = true, Span = true, Link = true,
+}
+
+--- Answer the inlines up to the end of the first sentence, which can be inside
+--- emphasis or another mark.
+--- @param inlines pandoc.Inlines
+--- @return pandoc.Inlines sentence
+--- @return boolean ended Whether the sentence ends in these inlines
+local function first_sentence(inlines)
+  local sentence = pandoc.Inlines({})
+  for _, inline in ipairs(inlines) do
+    local ended = inline.t == 'Str' and ends_sentence(inline.text)
+    if MARKS[inline.t] then
+      inline.content, ended = first_sentence(inline.content)
+    end
+    sentence:insert(inline)
+    if ended then
+      return sentence, true
+    end
+  end
+  return sentence, false
 end
 
 --- Answer inlines that can print a second time: with no note, which would
@@ -188,13 +215,7 @@ function M.intro(blocks, index)
       return nil
     end
     if block.t == 'Para' then
-      local sentence = pandoc.Inlines({})
-      for _, inline in ipairs(repeatable(block.content)) do
-        sentence:insert(inline)
-        if inline.t == 'Str' and ends_sentence(inline.text) then
-          break
-        end
-      end
+      local sentence = first_sentence(repeatable(block.content))
       return pandoc.utils.stringify(sentence) ~= '' and sentence or nil
     end
   end
