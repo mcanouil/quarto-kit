@@ -9,6 +9,21 @@
 (() => {
   "use strict";
 
+  // Labels in the language of the document, from the `#kit-labels` JSON element
+  // that the glue writes.
+  const readLabels = () => {
+    const element = document.getElementById("kit-labels");
+    if (!element) return {};
+    try {
+      return JSON.parse(element.textContent) || {};
+    } catch (problem) {
+      console.error("[kit-labels] the labels are not valid JSON:", problem);
+      return {};
+    }
+  };
+  const labels = readLabels();
+  const label = (key, fallback) => labels[key] || fallback;
+
   const statesOf = (element) => (element.dataset.state || "").split(" ").filter(Boolean);
 
   // A PDF export puts each slide on its own page, but Quarto draws one fixed
@@ -85,7 +100,30 @@
     });
   };
 
+  // Reveal.js and its accessibility plugin name their controls in English only.
+  // Upstream: none filed (Reveal.js has no option for these names)
+  // Remove when: Reveal.js and quarto-revealjs-a11y take the names from the language of the deck.
+  const CONTROL_LABELS = {
+    ".revealjs-a11y-skip-link": "kit-deck-skip",
+    ".reveal .controls .navigate-left": "kit-deck-previous",
+    ".reveal .controls .navigate-right": "kit-deck-next",
+    ".reveal .controls .navigate-up": "kit-deck-above",
+    ".reveal .controls .navigate-down": "kit-deck-below",
+    ".slide-menu": "kit-deck-menu",
+  };
+  const nameControls = () => {
+    Object.entries(CONTROL_LABELS).forEach(([selector, key]) => {
+      const name = labels[key];
+      if (!name) return;
+      document.querySelectorAll(selector).forEach((control) => {
+        control.setAttribute("aria-label", name);
+        if (control.matches("a") && control.textContent.trim()) control.textContent = name;
+      });
+    });
+  };
+
   if (!window.Reveal) return;
+
   // This script loads after Reveal.initialize, so pdf-ready can fire before
   // the listener exists. paginate skips a page that has a footer.
   const printPages = () => {
@@ -96,6 +134,7 @@
   if (Reveal.isPrintView()) printPages();
   const run = () => {
     watchStates();
+    nameControls();
     const fitCurrent = () => {
       const slide = Reveal.getCurrentSlide();
       if (slide) fitTables(slide);
