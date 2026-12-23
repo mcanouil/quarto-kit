@@ -8,6 +8,12 @@
 
 Body#footnote[First note.].
 
-#context assert.eq(counter(footnote).final(), (1,), message: "a footnote of the header or the footer is counted")
+#context assert.eq(
+  counter(footnote).final(),
+  (1,),
+  message: "a footnote of the header or the footer is counted",
+)
 
-#bibliography(bytes("entry:\n  type: book\n  title: Title\n  author: Ada\n  date: 2026\n"))
+#bibliography(
+  bytes("entry:\n  type: book\n  title: Title\n  author: Ada\n  date: 2026\n"),
+)
