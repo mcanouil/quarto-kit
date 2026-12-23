@@ -15,6 +15,8 @@
 
 local loader = dofile((debug.getinfo(1, 'S').source:match('^@(.*[/\\])') or './') .. 'loader.lua')
 local escape = loader.common('escape')
+local terminal = loader.common('terminal')
+local str = loader.vendor('string')
 
 local M = {}
 
@@ -135,7 +137,7 @@ function M.block_kind(classes)
 end
 
 --- Answer the text of an attribute, or nil when it is unset or empty.
---- @param div pandoc.Div
+--- @param div pandoc.Div|pandoc.CodeBlock
 --- @param key string
 --- @return string|nil
 local function attribute(div, key)
@@ -435,6 +437,45 @@ function M.from_proof(proof, settings)
   return pandoc.Div(div.content, attr)
 end
 
+--- Answer the title that an answer takes from its content: a heading that
+--- starts it, unless the answer has a `title` or a `name`.
+--- @param div pandoc.Div Answer
+--- @return pandoc.Inlines|nil
+function M.answer_title(div)
+  local first = div.content[1]
+  if first == nil or first.t ~= 'Header' or attribute(div, 'title') or attribute(div, 'name') then
+    return nil
+  end
+  return first.content
+end
+
+--- Write a `.terminal` code block for a format. The block gets the
+--- `kit-terminal` label as the title of its code window, unless it has a
+--- `code-window-auto-label` of its own.
+--- @param block pandoc.CodeBlock
+--- @param format 'html'|'revealjs'|'typst'
+--- @param index integer Position among the terminals of the document
+--- @param ctx KitContext
+--- @param write_typst (fun(lines: KitTerminalLine[], settings: { block: pandoc.CodeBlock }): pandoc.Blocks)|nil Typst writer in place of `terminal.typst`
+--- @return pandoc.Blocks|nil blocks Nil when the block is no terminal
+--- @return string|nil css Style of the prompts for the page head, empty in Typst
+--- @return KitTerminalLine[]|nil lines
+function M.terminal_block(block, format, index, ctx, write_typst)
+  local lines = terminal.parse(block, ctx)
+  if lines == nil then
+    return nil
+  end
+  local label = ctx.label('kit-terminal')
+  if format == 'typst' then
+    if attribute(block, 'code-window-auto-label') == nil then
+      block.attributes['code-window-auto-label'] = label
+    end
+    return (write_typst or terminal.typst)(lines, { block = block }), '', lines
+  end
+  local result = terminal[format](lines, { block = block, index = index, label = label })
+  return pandoc.Blocks({ result.block }), result.css, lines
+end
+
 --- Declare a Veil group, hidden, unless the document declares it.
 --- Veil reads `extensions.veil.groups`.
 --- @param meta table Document metadata
@@ -499,13 +540,6 @@ local function body_div(blocks)
   return pandoc.Div(body, pandoc.Attr('', { 'kit-ws-body' }))
 end
 
---- Escape text for HTML.
---- @param text string
---- @return string
-local function escape_html(text)
-  return (text:gsub('&', '&amp;'):gsub('<', '&lt;'):gsub('>', '&gt;'):gsub('"', '&quot;'))
-end
-
 --- Split an objective into its text and its further blocks.
 --- @param item pandoc.Blocks List item
 --- @return pandoc.Inlines text Inlines of a first paragraph, or the code of a first code block
@@ -558,7 +592,7 @@ function M.writer(format, settings, ctx)
 
   local function head_html(kind, head, id)
     local icon = settings.icons and settings.icons[kind]
-    local mark = icon and ('<i class="bi bi-' .. escape_html(icon) .. ' kit-ws-icon" aria-hidden="true"></i>')
+    local mark = icon and ('<i class="bi bi-' .. str.escape_html(icon) .. ' kit-ws-icon" aria-hidden="true"></i>')
       or '<span class="kit-ws-mark" aria-hidden="true"></span>'
     local inlines = pandoc.Inlines({
       pandoc.RawInline('html', '<p class="kit-ws-head" id="' .. id .. '">' .. mark .. '<span class="kit-ws-title">'),
@@ -566,7 +600,7 @@ function M.writer(format, settings, ctx)
     inlines:extend(pandoc.Inlines(head.title))
     inlines:insert(pandoc.RawInline('html', '</span>'))
     if head.time ~= nil then
-      inlines:insert(pandoc.RawInline('html', '<span class="kit-ws-time">' .. escape_html(head.time) .. '</span>'))
+      inlines:insert(pandoc.RawInline('html', '<span class="kit-ws-time">' .. str.escape_html(head.time) .. '</span>'))
     end
     inlines:insert(pandoc.RawInline('html', '</p>'))
     return pandoc.Plain(inlines)
@@ -602,7 +636,7 @@ function M.writer(format, settings, ctx)
       local id_text = inlines
       if #inlines == 0 then
         local name = pandoc.utils.stringify(pandoc.Blocks(item))
-        aria = ' aria-label="' .. escape_html(name) .. '"'
+        aria = ' aria-label="' .. str.escape_html(name) .. '"'
         id_text = pandoc.Inlines(name)
       end
       local label = pandoc.Inlines({
@@ -678,7 +712,7 @@ function M.writer(format, settings, ctx)
 
   local function answer(div, head)
     if format == 'html' then
-      local id = div.identifier ~= '' and (' id="' .. escape_html(div.identifier) .. '"') or ''
+      local id = div.identifier ~= '' and (' id="' .. str.escape_html(div.identifier) .. '"') or ''
       local disclosure = pandoc.Blocks({
         pandoc.RawBlock('html', '<details class="kit-ws kit-ws-answer kit-ws-' .. look .. '"' .. id .. '>'),
         pandoc.Plain({
@@ -752,6 +786,11 @@ function M.writer(format, settings, ctx)
     end
     if kind == 'objectives' then
       return objectives(div)
+    end
+    local heading = kind == 'answer' and M.answer_title(div)
+    if heading then
+      div.attributes.title = pandoc.utils.stringify(heading)
+      div.content:remove(1)
     end
     local head = M.head(div, kind, ctx)
     if kind == 'answer' then
