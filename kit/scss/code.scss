@@ -131,6 +131,11 @@ html pre.code-annotation-code {
   padding-top: 0;
   padding-bottom: 0;
 
+  // The anchors are links, one under the other, so the lines keep them 24 px
+  // apart (WCAG 2.5.8).
+  > code {
+    line-height: max(1.5em, 24px);
+  }
 }
 
 // Quarto paints the annotation gutter from the Sass `$code-block-bg-color`,
