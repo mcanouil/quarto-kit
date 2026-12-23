@@ -418,20 +418,18 @@ cases['workshop-typst-answer-link-sticks'] = function()
   contains(out[6], '#kit-ws-answer-link(', 'link after the block')
 end
 
-cases['workshop-typst-answer-link-after-raw-pair'] = function()
-  local out = linked_exercise({
-    pandoc.Para('One.'),
-    pandoc.RawBlock('typst', '#{ let a = f("]) }"); ['),
-    pandoc.CodeBlock('$ ls'),
-    pandoc.RawBlock('typst', '] }'),
-  })
-  equal(table.concat(out, '|', 2, 7),
-    'Para|#block(sticky: true)[|#{ let a = f("]) }"); [|CodeBlock|] }|]', 'the whole call sticks')
+cases['workshop-typst-answer-link-after-terminal'] = function()
+  local code = pandoc.CodeBlock('$ ls', pandoc.Attr('', { 'terminal' }))
+  local terminal = helpers.loader.common('terminal')
+  local call = terminal.typst(terminal.parse(code, (helpers.ctx())), { block = code })
+  local out = linked_exercise({ pandoc.Para('One.'), call[1] })
+  equal(table.concat(out, '|', 2, 5), 'Para|#block(sticky: true)[|Div|]', 'the whole terminal sticks')
 end
 
-cases['workshop-typst-answer-link-after-open-raw'] = function()
-  local out = linked_exercise({ pandoc.Para('One.'), pandoc.RawBlock('typst', ']') })
-  equal(table.concat(out, '|', 2, 3), 'Para|]', 'no wrapper around an unmatched bracket')
+cases['workshop-typst-answer-link-after-raw-block'] = function()
+  local out = linked_exercise({ pandoc.RawBlock('typst', '#f['), pandoc.Para('One.'), pandoc.RawBlock('typst', ']') })
+  equal(table.concat(out, '|', 2, 4), '#f[|Para|]', 'no wrapper around half of a call')
+  contains(out[5], '#kit-ws-answer-link(', 'link after the call')
 end
 
 return cases

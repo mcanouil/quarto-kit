@@ -88,6 +88,8 @@ cases['terminal-typst-call'] = function()
   local ctx = helpers.ctx()
   local code = block('$ ls\nfile\n$ pwd')
   local blocks = terminal.typst(terminal.parse(code, ctx), { block = code })
+  equal(#blocks, 1, 'one block holds the call')
+  blocks = blocks[1].content
   equal(#blocks, 3, 'three blocks')
   contains(blocks[1].text, 'kit-terminal-skylighting(prompts: (1, 3))', 'prompts')
   equal(blocks[2].text, 'ls\nfile\npwd', 'text')
@@ -97,7 +99,7 @@ cases['terminal-typst-single-prompt'] = function()
   local ctx = helpers.ctx()
   local code = block('$ ls')
   local blocks = terminal.typst(terminal.parse(code, ctx), { block = code })
-  contains(blocks[1].text, 'prompts: (1,)', 'one-item array')
+  contains(blocks[1].content[1].text, 'prompts: (1,)', 'one-item array')
 end
 
 cases['terminal-highlighted'] = function()

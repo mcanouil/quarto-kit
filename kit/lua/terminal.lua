@@ -173,7 +173,8 @@ end
 --- Write a terminal for Typst: the code block without the prompts, inside a
 --- call that shadows the `Skylighting` highlighter of the document with
 --- `kit-terminal-skylighting` of `workshop.typ`, for this block
---- only.
+--- only. One division holds the whole call, so a filter that moves or wraps
+--- the terminal never splits it.
 --- @param lines KitTerminalLine[] Lines of `terminal.parse`
 --- @param settings { block: pandoc.CodeBlock } `block` is the code block.
 --- @return pandoc.Blocks
@@ -186,12 +187,12 @@ function M.typst(lines, settings)
       prompts[#prompts + 1] = number
     end
   end
-  return pandoc.Blocks({
+  return pandoc.Blocks({ pandoc.Div({
     pandoc.RawBlock('typst', '#{ let Skylighting = kit-terminal-skylighting(prompts: '
       .. typst_array(prompts) .. '); ['),
     block,
     pandoc.RawBlock('typst', '] }'),
-  })
+  }) })
 end
 
 return M

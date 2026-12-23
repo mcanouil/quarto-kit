@@ -13,7 +13,7 @@ local loader = dofile((debug.getinfo(1, 'S').source:match('^@(.*[/\\])') or './'
 local M = {}
 
 --- @type string[] Names of the common presets, sorted. The list is explicit,
---- because the folder also holds the label files.
+--- because the folder also holds files that are not presets.
 M.NAMES = { 'gold', 'mono', 'quarto', 'terminal' }
 
 --- @class KitPreset

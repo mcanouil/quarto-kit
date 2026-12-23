@@ -642,55 +642,23 @@ function M.writer(format, settings, ctx)
     return literal:sub(1, -2) .. ', theme: ' .. theme .. ')'
   end
 
-  --- Answer how many more brackets a raw Typst text closes than it opens.
-  --- @param text string
-  --- @return integer
-  local function closed_brackets(text)
-    local code = text:gsub('\\.', ''):gsub('"[^"]*"', '')
-    local _, closed = code:gsub('[%]})]', '')
-    local _, opened = code:gsub('[%[{(]', '')
-    return closed - opened
-  end
-
-  --- Answer where the content that sticks to a final link to an answer
-  --- starts, so the link never sits alone on a page. It is the block before
-  --- the link, or the first block of a call that raw blocks open and close
-  --- around other blocks, such as a terminal.
-  --- @param body pandoc.Blocks
-  --- @return integer|nil Position, or nil with no link or no complete content before it
-  local function sticky_start(body)
-    local last = body[#body]
-    if last == nil or last.t ~= 'RawBlock' or last.text:find('^#kit%-ws%-answer%-link') == nil then
-      return nil
-    end
-    local open = 0
-    for position = #body - 1, 1, -1 do
-      local block = body[position]
-      if block.t == 'RawBlock' then
-        open = open + closed_brackets(block.text)
-      end
-      if open == 0 then
-        return position
-      elseif open < 0 then
-        return nil
-      end
-    end
-    return nil
-  end
-
   local function block_typst(kind, head, body, identifier)
     local blocks = pandoc.Blocks({
       pandoc.RawBlock('typst', '#kit-ws-block(' .. escape.typst_string(kind) .. ', '
         .. escape.typst_string(head.title) .. ', ['),
     })
-    local sticky = sticky_start(body)
+    local last, before = body[#body], body[#body - 1]
+    local linked = last ~= nil and last.t == 'RawBlock' and last.text:find('^#kit%-ws%-answer%-link') ~= nil
+    -- The block before the link to an answer sticks to the link, so the link never sits alone on a page. A raw block
+    -- can be half of a call that opens in an earlier block, so it is left as it is.
+    local sticky = linked and before ~= nil and before.t ~= 'RawBlock'
     for position, content in ipairs(body) do
-      if position == sticky then
+      if sticky and position == #body - 1 then
         blocks:insert(pandoc.RawBlock('typst', '#block(sticky: true)['))
-      end
-      blocks:insert(content)
-      if sticky ~= nil and position == #body - 1 then
+        blocks:insert(content)
         blocks:insert(pandoc.RawBlock('typst', ']'))
+      else
+        blocks:insert(content)
       end
     end
     local label = identifier ~= '' and (' <' .. identifier .. '>') or ''
