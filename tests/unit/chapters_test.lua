@@ -136,4 +136,14 @@ cases['chapters-toc-depth'] = function()
   raises(function() chapters.toc_depth({ ['chapter-toc-depth'] = '1.5' }, ctx) end, 'not valid', 'fraction')
 end
 
+cases['chapters-intro-drops-notes'] = function()
+  local blocks = doc('# One\n\nFirst^[A note.] [span]{#mark} *deep^[Again.]*. Second.\n')
+  local text = typst(chapters.mark_chapters(blocks))
+  local intro = text:match('#kit%-chapter%-intro%.update%(%[(.-)%]%)\n')
+  equal(intro:find('footnote', 1, true), nil, 'no note in the introduction')
+  equal(intro:find('<mark>', 1, true), nil, 'no identifier in the introduction')
+  equal(select(2, text:gsub('#footnote', '')), 2, 'the paragraph keeps its notes')
+  equal(select(2, text:gsub('<mark>', '')), 1, 'the paragraph keeps its identifier')
+end
+
 return cases

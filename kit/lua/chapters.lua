@@ -152,10 +152,28 @@ local function ends_sentence(text)
   return not M.ABBREVIATIONS[word]
 end
 
+--- Answer inlines that can print a second time: with no note, which would
+--- print twice, and no identifier, which Typst accepts only once.
+--- @param inlines pandoc.Inlines
+--- @return pandoc.Inlines Copy
+local function repeatable(inlines)
+  return inlines:walk({
+    Note = function()
+      return {}
+    end,
+    Inline = function(inline)
+      if inline.attr ~= nil then
+        inline.identifier = ''
+        return inline
+      end
+    end,
+  })
+end
+
 --- Answer the introduction line of the chapter whose heading is `blocks[index]`:
 --- its `description` attribute, or else the first sentence of its first
 --- paragraph before the next heading.
---- The paragraph stays in the body.
+--- The paragraph stays in the body, with its notes and identifiers.
 --- @param blocks pandoc.Blocks Top-level blocks
 --- @param index integer Index of the chapter heading
 --- @return pandoc.Inlines|nil Inlines, or nil when the chapter has neither
@@ -171,7 +189,7 @@ function M.intro(blocks, index)
     end
     if block.t == 'Para' then
       local sentence = pandoc.Inlines({})
-      for _, inline in ipairs(block.content) do
+      for _, inline in ipairs(repeatable(block.content)) do
         sentence:insert(inline)
         if inline.t == 'Str' and ends_sentence(inline.text) then
           break
