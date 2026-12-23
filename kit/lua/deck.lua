@@ -400,6 +400,9 @@ end
 --- slide number outside the footer, at the right edge, so a right slot that
 --- names `page` keeps room for it at its end, and keeps its text in a
 --- `kit-slot-text` span, apart from the number that a PDF export moves in.
+--- The glue puts the slots in a `kit-footer-row` span inside the footer:
+--- `deck.scss` lays that row out as the grid, because Quarto sets the
+--- `display` of the footer inline at each slide change.
 --- @param furniture { footer: { left: table, centre: table, right: table } } Slots from `slots.furniture`
 --- @param logo string|nil Logo HTML, the light and the dark image, for the `logo` field
 --- @param settings { resolve: fun(slot: table): pandoc.Inlines, own: pandoc.Inlines|nil, number: boolean|nil } `resolve`: content of a slot that is not `page`, `chapter` or `logo`; `own`: the footer text of the author, which takes the centre slot; `number`: Reveal.js draws the slide number (default true)
