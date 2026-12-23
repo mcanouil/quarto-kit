@@ -29,6 +29,15 @@ $kit-print-dark-light-scheme: false !default;
   --bs-body-color: #{$kit-print-ink};
   --bs-link-color: #{$kit-print-link};
   --bs-link-hover-color: #{$kit-print-link};
+
+  // Syntax colours for a dark surface are too light for paper.
+  pre code span {
+    color: inherit !important;
+  }
+
+  pre code > span.kit-line-highlight {
+    background-color: $kit-print-line !important;
+  }
 }
 
 /*-- scss:rules --*/
@@ -66,10 +75,15 @@ $kit-print-dark-light-scheme: false !default;
   }
 
   .kit-title-block .kit-title-motif,
+  .kit-dark-surface code span {
+    color: inherit !important;
+  }
+
   .kit-toc-meta,
   .kit-copy-link {
     display: none;
   }
+
   // Paper has no controls.
   .callout-btn-toggle,
   .code-copy-button,
@@ -78,6 +92,14 @@ $kit-print-dark-light-scheme: false !default;
   .toc-actions,
   #quarto-back-to-top {
     display: none !important;
+  }
+
+  // The text colours of a callout and of a dark page are for a coloured or a
+  // dark surface, which print drops.
+  html body.quarto-dark main a,
+  html .callout .callout-title-container,
+  html body.quarto-dark :is(.abstract-title, .kit-code-language) {
+    color: $kit-print-ink !important;
   }
 
   // Paper does not scroll, so a table, an equation and a line of code show in
