@@ -227,7 +227,28 @@
     }
   };
 
-  const fitPages = () => document.querySelectorAll(".reveal .slides .pdf-page > section").forEach(fitSlide);
+  // Reveal.js counts the pages of a slide in a PDF export before its tables are
+  // fitted, and puts the slide in a box of that height, which cuts the lines
+  // that move to the next page. A slide that fits takes one page. A longer one
+  // flows over as many pages as it needs, with its footer on the first.
+  // Remove when: never.
+  const fitPages = () => {
+    document.querySelectorAll(".reveal .slides .pdf-page").forEach((page) => {
+      const slide = page.querySelector(":scope > section");
+      if (!slide) return;
+      page.classList.remove("kit-flow");
+      fitSlide(slide);
+      const height = Reveal.getComputedSlideSize(window.innerWidth, window.innerHeight).height;
+      const pageHeight = Math.floor(height * (1 + Reveal.getConfig().margin)) + Reveal.getConfig().pdfPageHeightOffset;
+      slide.classList.add("kit-measuring");
+      const flows = contentBottom(slide) - floorOf(slide, 1) > SLACK;
+      page.style.setProperty("--kit-page-height", `${pageHeight}px`);
+      page.classList.toggle("kit-flow", flows);
+      page.style.height = `${pageHeight}px`;
+      slide.getBoundingClientRect();
+      slide.classList.remove("kit-measuring");
+    });
+  };
 
   // Reveal.js and its accessibility plugin name their controls in English only.
   // Upstream: none filed (Reveal.js has no option for these names)
