@@ -171,3 +171,10 @@ One line.
 $$
 \mathcal{L}(\theta)
 $$
+
+## Diagram {#diagram}
+
+```{mermaid}
+flowchart LR
+  A[Start] --> B[End]
+```
