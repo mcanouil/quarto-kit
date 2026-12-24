@@ -8,7 +8,7 @@
  * @copyright 2026 Mickaël Canouil
  * @author Mickaël Canouil
  */
-import { browser, check, finish, words } from "../lib.mjs";
+import { addContrast, browser, check, finish, words } from "../lib.mjs";
 
 const { evaluate, open, pdf } = browser;
 
@@ -69,6 +69,27 @@ check("C25 deck-labels", await evaluate(() =>
     .map((control) => control.getAttribute("aria-label")).filter((name) => /slide/i.test(name))));
 check("C26 script-letters", await evaluate(() =>
   (window.MathJax.OutputJax["HTML-CSS"].fontInUse === "TeX" ? "" : `the maths font is ${window.MathJax.OutputJax["HTML-CSS"].fontInUse}`)));
+
+// A diagram in forced colours.
+for (const dark of [false, true]) {
+  await open("deck.html", { width: 1280, height: 720, forced: true, dark });
+  await addContrast();
+  check(`A22 forced-mermaid-${dark ? "dark" : "light"}`, await evaluate(async () => {
+    const { h, v } = Reveal.getIndices(document.getElementById("diagram"));
+    Reveal.slide(h, v);
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    const { rgba, ratio } = window.kitContrast;
+    const nodes = [...document.querySelectorAll("#diagram svg .node")];
+    if (!nodes.length) return "no diagram node";
+    return nodes.flatMap((node) => {
+      const fill = getComputedStyle(node.querySelector("rect, polygon, circle, path")).fill;
+      const label = node.querySelector("span, text, p");
+      const ink = getComputedStyle(label)[label instanceof SVGElement ? "fill" : "color"];
+      const value = ratio(rgba(ink), rgba(fill));
+      return value < 4.5 ? [`${ink} on ${fill}: ${value.toFixed(2)}`] : [];
+    });
+  }));
+}
 
 // The deck in a PDF export.
 await open("deck.html", { width: 1280, height: 720, query: "?print-pdf" });
