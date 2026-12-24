@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
+## 0.1.2 (2026-12-24)
+
 - fix: In forced colours, the nodes and labels of a Mermaid diagram take the system colours, so they stay readable.
 
 ## 0.1.1 (2026-12-23)
