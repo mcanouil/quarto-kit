@@ -324,7 +324,7 @@ local function intro_update(inlines)
   local first = content[1]
   if first ~= nil and first.t == 'Str' then
     local text = first.text
-    if text:match('^[=+/]') or text:match('^%-$') or text:match('^%-[^%-]') or text:match('^%d+%.$') then
+    if text:match('^[=+/]') or text == '-' or text:match('^%-[^%-]') or text:match('^%d+%.$') then
       content:insert(1, pandoc.RawInline('typst', '\\'))
     end
   end
