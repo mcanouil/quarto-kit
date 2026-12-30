@@ -87,6 +87,28 @@ cases['chapters-mark-chapters-part-no-intro'] = function()
   equal(typst(blocks):find('kit-chapter-intro', 1, true), nil, 'part has no intro')
 end
 
+cases['chapters-mark-chapters-needs-no-typst-writer'] = function()
+  local blocks = doc('# One\n\n*A* `b#c` "d" $e.\n')
+  local write = pandoc.write
+  pandoc.write = function(document, format, ...)
+    assert(format ~= 'typst', 'Quarto 2 has no Typst writer while filters run')
+    return write(document, format, ...)
+  end
+  local ok, marked = pcall(chapters.mark_chapters, blocks)
+  pandoc.write = write
+  assert(ok, marked)
+  contains(typst(marked), '#kit-chapter-intro.update([#emph[A] `b#c` "d" \\$e.])', 'intro as written')
+end
+
+cases['chapters-mark-chapters-intro-no-marker'] = function()
+  for description, expected in pairs({
+    ['= a'] = '\\= a', ['- a'] = '\\- a', ['+5 a'] = '\\+5 a', ['/a'] = '\\/a', ['1990. a'] = '\\1990. a', ['1.5 a'] = '1.5 a',
+  }) do
+    local blocks = chapters.mark_chapters(pandoc.Blocks({ pandoc.Header(1, 'One', pandoc.Attr('', {}, { description = description })) }))
+    contains(typst(blocks), '#kit-chapter-intro.update([' .. expected .. '])', description)
+  end
+end
+
 cases['chapters-intro-none'] = function()
   equal(chapters.intro(doc('# One\n\n## Two\n\nText.\n'), 1), nil, 'heading before paragraph')
 end

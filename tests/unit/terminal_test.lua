@@ -102,6 +102,26 @@ cases['terminal-typst-single-prompt'] = function()
   contains(blocks[1].content[1].text, 'prompts: (1,)', 'one-item array')
 end
 
+cases['terminal-parse-no-source-code-classes'] = function()
+  -- The HTML writer of Quarto 2 gives a `pre` with the language class only.
+  -- The second copy has no cached answer of either writer probe.
+  local fresh = dofile(helpers.second_copy() .. 'terminal.lua')
+  local write = pandoc.write
+  pandoc.write = function(document, format, ...)
+    if format == 'html' then
+      return '<pre class="bash"><code>x</code></pre>'
+    end
+    return write(document, format, ...)
+  end
+  local ctx, warnings = helpers.ctx()
+  local ok, lines = pcall(fresh.parse, pandoc.CodeBlock('$ ls', { class = 'bash terminal' }), ctx)
+  fresh.parse(pandoc.CodeBlock('$ ls', { class = 'terminal' }), ctx)
+  pandoc.write = write
+  assert(ok, lines)
+  equal(lines, nil, 'the block stays as written')
+  equal(#warnings, 1, 'only the block with no language warns')
+end
+
 cases['terminal-highlighted'] = function()
   equal(terminal.highlighted(pandoc.CodeBlock('x', { class = 'bash' })), true, 'a language')
   equal(terminal.highlighted(pandoc.Code('x', { class = 'bash' })), true, 'inline code')

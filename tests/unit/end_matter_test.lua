@@ -125,4 +125,36 @@ cases['citation-follows-lang'] = function()
   contains(pandoc.utils.stringify(end_matter.citation(meta, (helpers.ctx()))), 'janvier', 'French month')
 end
 
+--- Run `fn` as on an engine with no `csljson` reader.
+local function without_reader(fn)
+  local readers = pandoc.readers
+  pandoc.readers = {}
+  local ok, result = pcall(fn)
+  pandoc.readers = readers
+  assert(ok, result)
+  return result
+end
+
+cases['citation-without-csljson-reader'] = function()
+  local meta = { title = 'A page', doi = '10.1/a_b', citation = { issued = '2026-01-05', accessed = '2026-02' } }
+  local entry = without_reader(function() return end_matter.citation(meta, (helpers.ctx())) end)
+  local text = pandoc.utils.stringify(entry)
+  contains(text, '2026', 'year')
+  contains(text, 'https://doi.org/10.1/a_b', 'DOI as written')
+end
+
+cases['citation-without-citeproc'] = function()
+  local ctx, warnings = helpers.ctx(document.LABELS)
+  local citeproc = pandoc.utils.citeproc
+  pandoc.utils.citeproc = nil
+  local ok, blocks = pcall(without_reader, function()
+    return end_matter.blocks(META, 'typst', { funding = false, credit = false }, ctx)
+  end)
+  pandoc.utils.citeproc = citeproc
+  assert(ok, blocks)
+  equal(#blocks, 0, 'no heading and no entry')
+  equal(#warnings, 1, 'one warning')
+  contains(warnings[1], 'pandoc.utils.citeproc', 'the warning names the function')
+end
+
 return cases
