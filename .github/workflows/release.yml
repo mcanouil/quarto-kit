@@ -25,7 +25,24 @@ permissions:
   contents: read
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Quarto
+        uses: quarto-dev/quarto-actions/setup@8a96df13519ee81fd526f2dfca5962811136661b # v2.2.0
+        with:
+          version: pre-release
+
+      - name: Run the tests
+        run: tests/run.sh
+
   release:
+    needs: test
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -35,28 +52,30 @@ jobs:
       # the bump pull request without the checks its auto-merge waits for.
       - name: Get the token
         id: token
-        uses: mcanouil/release-actions/token@v1
+        uses: mcanouil/release-actions/token@022552ff40c139b7445233eaf35ff18ce60c65b5 # v1.9.0
         with:
+          permission-contents: write
+          permission-pull-requests: write
           app-id: ${{ vars.APP_ID }}
           app-key: ${{ secrets.APP_KEY }}
 
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          token: ${{ steps.token.outputs.token }}
+          persist-credentials: false
 
       # CITATION.cff carries the version. A core file does not repeat it,
       # because a new version would change the checksum of an unchanged file.
       - name: Bump the version
         id: bump
-        uses: mcanouil/release-actions/bump@v1
+        uses: mcanouil/release-actions/bump@022552ff40c139b7445233eaf35ff18ce60c65b5 # v1.9.0
         with:
           bump: ${{ inputs.version }}
           ecosystems: citation
 
       - name: Land the bump
         id: land
-        uses: mcanouil/release-actions/land@v1
+        uses: mcanouil/release-actions/land@022552ff40c139b7445233eaf35ff18ce60c65b5 # v1.9.0
         with:
           mode: pull-request
           files: ${{ steps.bump.outputs.files }}
@@ -65,14 +84,6 @@ jobs:
           branch: ci/bump-version
           merge-timeout: ${{ inputs.merge-timeout }}
           token: ${{ steps.token.outputs.token }}
-
-      - name: Setup Quarto
-        uses: quarto-dev/quarto-actions/setup@v2
-        with:
-          version: pre-release
-
-      - name: Run the tests
-        run: tests/run.sh
 
       # The manifest is the block to paste under `sources:` in the
       # `_dependencies.yml` of an extension.
@@ -86,13 +97,13 @@ jobs:
 
       - name: Compose the release body
         id: notes
-        uses: mcanouil/release-actions/notes@v1
+        uses: mcanouil/release-actions/notes@022552ff40c139b7445233eaf35ff18ce60c65b5 # v1.9.0
         with:
           notes-file: ${{ steps.bump.outputs.notes-file }}
           section-heading: ""
 
       - name: Release on GitHub
-        uses: mcanouil/release-actions/release@v1
+        uses: mcanouil/release-actions/release@022552ff40c139b7445233eaf35ff18ce60c65b5 # v1.9.0
         with:
           version: ${{ steps.bump.outputs.version }}
           body-file: ${{ steps.notes.outputs.body-file }}
