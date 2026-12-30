@@ -125,4 +125,29 @@ cases['citation-follows-lang'] = function()
   contains(pandoc.utils.stringify(end_matter.citation(meta, (helpers.ctx()))), 'janvier', 'French month')
 end
 
+cases['citation-needs-no-csljson-reader'] = function()
+  local read = pandoc.read
+  pandoc.read = function(text, format, ...)
+    assert(format ~= 'csljson', 'the csljson reader is not on both engines')
+    return read(text, format, ...)
+  end
+  local ok, entry = pcall(end_matter.citation, META, (helpers.ctx()))
+  pandoc.read = read
+  assert(ok, entry)
+  contains(pandoc.utils.stringify(entry), 'Ana Author. 2026. A Page.', 'citation entry')
+end
+
+cases['citation-reads-quotations'] = function()
+  local meta = { title = 'The “curly” way: it\'s ‘here’ !', doi = '10.1/a_b', citation = { issued = '2026-01-05' } }
+  local text = pandoc.write(pandoc.Pandoc({ pandoc.Plain(end_matter.citation(meta, (helpers.ctx()))) }), 'plain',
+    pandoc.WriterOptions({ wrap_text = 'none' }))
+  contains(text, '“The ‘Curly’ Way: It’s ‘Here’\u{202F}!”', 'quotations of the title')
+  contains(text, 'https://doi.org/10.1/a_b', 'DOI as written')
+end
+
+cases['citation-keeps-straight-quotes'] = function()
+  local meta = { citation = { type = 'report', title = 'The "J" of 5" pipes', issued = '2026' } }
+  contains(pandoc.utils.stringify(end_matter.citation(meta, (helpers.ctx()))), '"J" of 5"', 'straight quotes')
+end
+
 return cases

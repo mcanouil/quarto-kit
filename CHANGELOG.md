@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
+- fix: The "cite as" entry no longer stops a render on Quarto 2.0.56 with an unsupported reader error. A straight double quote in a field of the citation now stays as written.
+
 ## 0.1.2 (2026-12-24)
 
 - fix: In forced colours, the nodes and labels of a Mermaid diagram take the system colours, so they stay readable.
