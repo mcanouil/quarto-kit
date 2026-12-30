@@ -4,9 +4,9 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
-- fix: The "cite as" entry no longer stops a render on Quarto 2.0.56 with an unsupported reader error. A straight double quote in a field of the citation now stays as written.
-- fix: The chapter introduction lines of a Typst report no longer stop a render on Quarto 2.
-- fix: On Quarto 2, a `.terminal` block with a language no longer warns that it has none. The block stays a plain code block there.
+- fix: The "cite as" entry no longer stops a render on Quarto 2 with an unsupported reader error. On a version with no citeproc, such as 2.0.55, the entry is left out with a warning. (#8)
+- fix: The chapter introduction lines of a Typst report no longer stop a render on Quarto 2. (#8)
+- fix: On Quarto 2, a `.terminal` block with a language no longer warns that it has none. The block stays a plain code block there. (#8)
 
 ## 0.1.2 (2026-12-24)
 

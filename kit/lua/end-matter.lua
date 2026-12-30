@@ -292,135 +292,41 @@ function M.citation_item(meta, ctx)
   return item
 end
 
---- @type table<string, boolean> Fields of a CSL item that keep their text as
---- written. Pandoc reads every other text field as CSL rich text.
-local VERBATIM_KEYS = {}
-for _, key in ipairs({ 'id', 'type', 'note', 'DOI', 'URL', 'ISBN', 'ISSN', 'PMCID', 'PMID' }) do
-  VERBATIM_KEYS[key] = true
-end
-
---- @type table<string, string> Closing mark of each opening quotation mark.
---- A straight `"` is not one: Quarto 2 writes each quotation of the metadata
---- with it, and its citeproc drops the marks of a `Quoted`.
-local CLOSERS = { ["'"] = "'", ['“'] = '”', ['‘'] = '’' }
-
---- Answer whether a character is a letter or a digit. Any character outside
---- ASCII counts as a letter, except the quotation marks.
---- @param char string|nil
---- @return boolean
-local function is_word(char)
-  return char ~= nil and CLOSERS[char] == nil and char ~= '”' and char ~= '’'
-    and char:match('^[%w\128-\255]') ~= nil
-end
-
---- @param char string|nil
---- @return boolean
-local function is_space(char)
-  return char == nil or char == ' ' or char == '\t' or char == '\r' or char == '\n'
-end
-
---- Add a run of text with no quotation: words, spaces and line breaks.
---- @param inlines pandoc.Inlines
---- @param text string
-local function add_words(inlines, text)
-  for space, word in text:gmatch('([ \t\r\n]*)([^ \t\r\n]*)') do
-    if space ~= '' then
-      inlines:insert(space:find('[\r\n]') and pandoc.SoftBreak() or pandoc.Space())
-    end
-    if word ~= '' then
-      inlines:insert(pandoc.Str(word))
+--- Answer the document that citeproc formats the item from. Quarto 1 has a
+--- `csljson` reader; Quarto 2 has none, and takes the item as `references`
+--- metadata, with each date as ISO text.
+--- @param item table Result of `M.citation_item`, changed in place without the reader
+--- @return pandoc.Pandoc
+local function citation_document(item)
+  if pandoc.readers.csljson then
+    return pandoc.read(pandoc.json.encode({ item }), 'csljson')
+  end
+  for key in pairs(DATE_KEYS) do
+    if item[key] ~= nil then
+      local parts = item[key]['date-parts'][1]
+      item[key] = string.format(({ '%04d', '%04d-%02d', '%04d-%02d-%02d' })[#parts], table.unpack(parts))
     end
   end
-end
-
---- Answer the characters from `index` as inlines, up to `closer`. A pair of
---- quotation marks gives a `Quoted`, which citeproc sets in the marks of the
---- language; a mark with no partner stays text, and `'` becomes `’`.
---- @param chars string[] UTF-8 characters of the text
---- @param index integer First character to read
---- @param closer string|nil Mark that ends the run
---- @return pandoc.Inlines|nil Nil when `closer` is not found
---- @return integer Index after the closer
-local function read_quoted(chars, index, closer)
-  local inlines, run = pandoc.Inlines({}), {}
-  local function flush()
-    add_words(inlines, table.concat(run))
-    run = {}
-  end
-  while index <= #chars do
-    local char, before, after = chars[index], chars[index - 1], chars[index + 1]
-    local single = char == "'" or char == '’'
-    if char == closer and not is_space(before) and not (single and is_word(after)) then
-      flush()
-      return inlines, index + 1
-    end
-    local inner, next_index
-    if CLOSERS[char] and not is_space(after) and after ~= CLOSERS[char]
-        and not ((char == "'" or char == '‘') and is_word(before)) then
-      inner, next_index = read_quoted(chars, index + 1, CLOSERS[char])
-    end
-    if inner then
-      flush()
-      inlines:insert(pandoc.Quoted('DoubleQuote', inner))
-      index = next_index
-    else
-      run[#run + 1] = char == "'" and '’' or char
-      index = index + 1
-    end
-  end
-  if closer ~= nil then
-    return nil, index
-  end
-  flush()
-  return inlines, index
-end
-
---- Answer a text field as the inlines that Pandoc's `csljson` reader gives,
---- with its narrow spaces before `;`, `!`, `?` and inside guillemets. The
---- reader is not used, because Quarto 2 does not have it. Tags of CSL rich
---- text, such as `<i>`, stay text.
---- @param text string
---- @return pandoc.Inlines
-local function rich_text(text)
-  text = text:gsub(' ([;!?])', '\u{202F}%1'):gsub(' »', '\u{202F}»'):gsub('« ', '«\u{202F}')
-  local chars = {}
-  for char in text:gmatch(utf8.charpattern) do
-    chars[#chars + 1] = char
-  end
-  return (read_quoted(chars, 1, nil))
-end
-
---- Answer a CSL item as a reference of document metadata, which both engines
---- give to citeproc: each date as an ISO date and each text field as inlines.
---- @param item table Result of `M.citation_item`
---- @return table
-local function reference(item)
-  local result = {}
-  for key, value in pairs(item) do
-    if DATE_KEYS[key] then
-      local parts = value['date-parts'][1]
-      result[key] = string.format(({ '%04d', '%04d-%02d', '%04d-%02d-%02d' })[#parts], table.unpack(parts))
-    elseif (type(value) == 'string' or type(value) == 'number') and not VERBATIM_KEYS[key] then
-      result[key] = rich_text(tostring(value))
-    else
-      result[key] = value
-    end
-  end
-  return result
+  local nocite = pandoc.Cite('@' .. ITEM_ID, { pandoc.Citation(ITEM_ID, 'NormalCitation') })
+  return pandoc.Pandoc({}, { references = { item }, nocite = pandoc.Inlines({ nocite }) })
 end
 
 --- Answer the "cite as" entry of the page, formatted by citeproc with the
 --- page `csl` in the language of the page. A number or a label in the margin of the entry is left out.
+--- An engine with no citeproc warns and gives no entry.
 --- @param meta table Document metadata
 --- @param ctx KitContext
---- @return pandoc.Inlines|nil Nil when the page has no citation
+--- @return pandoc.Inlines|nil Nil when the page has no citation, or no citeproc
 function M.citation(meta, ctx)
   local item = M.citation_item(meta, ctx)
   if item == nil then
     return nil
   end
-  local nocite = pandoc.Cite('@' .. ITEM_ID, { pandoc.Citation(ITEM_ID, 'NormalCitation') })
-  local doc = pandoc.Pandoc({}, { references = { reference(item) }, nocite = pandoc.Inlines({ nocite }) })
+  if pandoc.utils.citeproc == nil then
+    ctx.warn('this Quarto has no pandoc.utils.citeproc, so the "cite as" entry is left out.')
+    return nil
+  end
+  local doc = citation_document(item)
   if meta.csl ~= nil then
     doc.meta.csl = meta.csl
   end
