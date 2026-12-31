@@ -88,17 +88,24 @@ cases['typst-pdfua-require-title'] = function()
   end, 'set title:', 'blank title')
 end
 
-cases['typst-pdfua-require-title-of-a-book'] = function()
-  local ctx = helpers.ctx()
+cases['typst-pdfua-fill-title-of-a-book'] = function()
   local meta = pandoc.Meta({ book = { title = pandoc.MetaInlines({ pandoc.Str('B') }) } })
-  typst_pdfua.require_title(meta, ctx)
+  equal(typst_pdfua.fill_title(meta), true, 'it reports the change')
   equal(pandoc.utils.stringify(meta.title), 'B', 'the document takes the title of the book')
   meta = pandoc.Meta({ title = 'T', book = { title = 'B' } })
-  typst_pdfua.require_title(meta, ctx)
-  equal(pandoc.utils.stringify(meta.title), 'T', 'its own title wins')
+  equal(typst_pdfua.fill_title(meta), false, 'its own title wins')
+  equal(pandoc.utils.stringify(meta.title), 'T')
+  meta = pandoc.Meta({ book = { author = 'A' } })
+  equal(typst_pdfua.fill_title(meta), false, 'a book with no title')
+  equal(meta.title, nil)
+end
+
+cases['typst-pdfua-require-title-does-not-fill'] = function()
+  local meta = pandoc.Meta({ book = { title = 'B' } })
   raises(function()
-    typst_pdfua.require_title(pandoc.Meta({ book = { author = 'A' } }), ctx)
-  end, 'set title:', 'a book with no title')
+    typst_pdfua.require_title(meta, helpers.ctx())
+  end, 'set title:', 'fill_title is the step that reads the book')
+  equal(meta.title, nil)
 end
 
 return cases
