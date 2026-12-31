@@ -126,11 +126,20 @@ end
 --- Stop the render when the document has no title.
 --- A PDF/UA-1 document needs a title, and Typst stops on a document with
 --- none after the whole compile; this check stops before, with a clear fix.
---- @param meta pandoc.Meta Document metadata
+--- Quarto 2 gives a book no document title, so the title of the book is
+--- written to `meta.title` there. Keep `meta` in the document, so that the
+--- template reads the title.
+--- @param meta pandoc.Meta Document metadata, changed in place for a book
 --- @param ctx KitContext
 function M.require_title(meta, ctx)
-  local title = meta.title
-  if title ~= nil and pandoc.utils.stringify(title):match('%S') then
+  local function named(title)
+    return title ~= nil and pandoc.utils.stringify(title):match('%S') ~= nil
+  end
+  if named(meta.title) then
+    return
+  end
+  if meta.book ~= nil and named(meta.book.title) then
+    meta.title = meta.book.title
     return
   end
   ctx.stop('the document has no title, and a PDF/UA-1 document needs one; set title: in the front matter.')

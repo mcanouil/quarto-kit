@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
+- fix: The "cite as" entry finds a `csl` file that Quarto 2 gives from the project root, instead of stopping the render.
+- fix: On Quarto 2, a PDF book takes the title of the book, instead of stopping because the document has no title.
+
 ## 0.1.3 (2026-12-30)
 
 - fix: The "cite as" entry no longer stops a render on Quarto 2 with an unsupported reader error. On a version with no citeproc, such as 2.0.55, the entry is left out with a warning. (#8)

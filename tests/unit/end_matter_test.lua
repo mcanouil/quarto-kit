@@ -28,6 +28,73 @@ cases['end-matter-funding'] = function()
   equal(end_matter.funding({}, ctx), nil, 'no funding')
 end
 
+--- A CSL style that writes the title alone, between brackets.
+local STYLE = [[<?xml version="1.0" encoding="utf-8"?>
+<style xmlns="http://purl.org/net/xbiblio/csl" class="in-text" version="1.0">
+  <info><title>Title only</title><id>title-only</id></info>
+  <citation><layout><text variable="title"/></layout></citation>
+  <bibliography><layout prefix="[" suffix="]"><text variable="title"/></layout></bibliography>
+</style>
+]]
+
+--- Answer the citation text with a `csl` value, in a project directory or in none.
+--- @param csl string `csl` of the page
+--- @param directory string|nil `quarto.project.directory`
+--- @return string
+local function cite(csl, directory)
+  local saved = quarto
+  quarto = directory and { project = { directory = directory } } or nil
+  local meta = { title = META.title, citation = META.citation, csl = csl }
+  local ok, result = pcall(end_matter.citation, meta, helpers.ctx(document.LABELS))
+  quarto = saved
+  assert(ok, result)
+  return pandoc.utils.stringify(result)
+end
+
+--- Call `run` with a temporary project that holds `styles/title.csl`.
+--- @param run fun(project: string, style: string)
+local function with_style(run)
+  pandoc.system.with_temporary_directory('kit-csl', function(project)
+    local styles = pandoc.path.join({ project, 'styles' })
+    pandoc.system.make_directory(styles)
+    local style = pandoc.path.join({ styles, 'title.csl' })
+    local handle = assert(io.open(style, 'w'))
+    handle:write(STYLE)
+    handle:close()
+    run(project, style)
+  end)
+end
+
+cases['end-matter-citation-csl-from-project-root'] = function()
+  with_style(function(project)
+    equal(cite('/styles/title.csl', project), '[A page]', 'a path from the project root')
+  end)
+end
+
+cases['end-matter-citation-csl-from-document-root'] = function()
+  with_style(function(project)
+    pandoc.system.with_working_directory(project, function()
+      equal(cite('/styles/title.csl'), '[A page]', 'a path from the root, with no project')
+    end)
+  end)
+end
+
+cases['end-matter-citation-csl-absolute'] = function()
+  with_style(function(project, style)
+    equal(cite(style, project), '[A page]', 'a path on disk, in a project')
+    equal(cite(style, pandoc.path.join({ project, 'elsewhere' })), '[A page]', 'a path on disk, outside the project')
+    equal(cite(style), '[A page]', 'a path on disk, with no project')
+  end)
+end
+
+cases['end-matter-citation-csl-relative'] = function()
+  with_style(function(project)
+    pandoc.system.with_working_directory(project, function()
+      equal(cite('styles/title.csl', project), '[A page]', 'a path from the working directory')
+    end)
+  end)
+end
+
 cases['end-matter-citation-item'] = function()
   local item = end_matter.citation_item(META)
   equal(item.title, 'A page', 'title')

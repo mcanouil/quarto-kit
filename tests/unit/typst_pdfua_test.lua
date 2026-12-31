@@ -88,4 +88,17 @@ cases['typst-pdfua-require-title'] = function()
   end, 'set title:', 'blank title')
 end
 
+cases['typst-pdfua-require-title-of-a-book'] = function()
+  local ctx = helpers.ctx()
+  local meta = pandoc.Meta({ book = { title = pandoc.MetaInlines({ pandoc.Str('B') }) } })
+  typst_pdfua.require_title(meta, ctx)
+  equal(pandoc.utils.stringify(meta.title), 'B', 'the document takes the title of the book')
+  meta = pandoc.Meta({ title = 'T', book = { title = 'B' } })
+  typst_pdfua.require_title(meta, ctx)
+  equal(pandoc.utils.stringify(meta.title), 'T', 'its own title wins')
+  raises(function()
+    typst_pdfua.require_title(pandoc.Meta({ book = { author = 'A' } }), ctx)
+  end, 'set title:', 'a book with no title')
+end
+
 return cases
