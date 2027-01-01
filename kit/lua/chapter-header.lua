@@ -175,7 +175,7 @@ function M.insert(blocks, depth, ctx)
   for index, block in ipairs(blocks) do
     local wrapped = section_heading(block)
     if wrapped and opens_chapter(wrapped) then
-      local list = list_of(wrapped, open_sections({ table.unpack(block.content, 2) }), 1)
+      local list = list_of(wrapped, open_sections(block.content), 2)
       if list then
         block = block:clone()
         block.content:insert(2, list)

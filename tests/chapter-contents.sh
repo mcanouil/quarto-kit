@@ -35,8 +35,10 @@ list() { grep -o '<div id="probe">.*' "$1" || true; }
 # shellcheck disable=SC2329 # `check` runs it by name.
 has() { grep -qF -- "$2" <<<"$(list "$1")"; }
 
-single() {
-	local engine="$1" dir="$2"
+# Empty a folder and write the probe filter there, with the body of its
+# `Pandoc` function.
+probe() {
+	local dir="$1" body="$2"
 	rm -rf "${dir:?}"
 	mkdir -p "${dir}"
 	cat >"${dir}/probe.lua" <<LUA
@@ -44,10 +46,26 @@ local loader = dofile('${kit}/loader.lua')
 local chapter_header = loader.common('chapter-header')
 local ctx = { label = function() return 'In this chapter' end, stop = error }
 return { { Pandoc = function(doc)
-  doc.blocks = chapter_header.insert(doc.blocks, 2, ctx)
+${body}
   return doc
 end } }
 LUA
+}
+
+# Render in a folder, and show the log when it fails.
+render() {
+	local label="$1" engine="$2" dir="$3"
+	shift 3
+	if ! (cd "${dir}" && "${engine}" render "$@" >render.log 2>&1); then
+		cat "${dir}/render.log"
+		check "${label}: ${engine} renders" false
+		return 1
+	fi
+}
+
+single() {
+	local engine="$1" dir="$2"
+	probe "${dir}" '  doc.blocks = chapter_header.insert(doc.blocks, 2, ctx)'
 	cat >"${dir}/report.qmd" <<'QMD'
 ---
 title: Report
@@ -68,11 +86,7 @@ filters:
 
 ## Second
 QMD
-	if ! (cd "${dir}" && "${engine}" render report.qmd >render.log 2>&1); then
-		cat "${dir}/render.log"
-		check "report: ${engine} renders" false
-		return
-	fi
+	render report "${engine}" "${dir}" report.qmd || return 0
 	local page="${dir}/report.html"
 	check "report: ${engine} one list for each chapter" \
 		test "$(grep -o '<nav class="kit-chapter-contents"' "${page}" | wc -l | tr -d ' ')" = 2
@@ -88,20 +102,14 @@ for engine in quarto q2; do
 	fi
 	single "${engine}" "${work}/${engine}-report"
 	book="${work}/${engine}-book"
-	rm -rf "${book:?}"
-	mkdir -p "${book}"
-	cat >"${book}/probe.lua" <<LUA
-local loader = dofile('${kit}/loader.lua')
-local chapter_header = loader.common('chapter-header')
-local ctx = { label = function() return 'In this chapter' end, stop = error }
-return { { Pandoc = function(doc)
+	probe "${book}" "$(
+		cat <<'LUA'
   local page = chapter_header.book(doc.blocks, 2, ctx)
   if page ~= nil and page.html ~= nil then
     doc.blocks:insert(pandoc.RawBlock('html', '<div id="probe">' .. page.kind .. ' ' .. page.html .. '</div>'))
   end
-  return doc
-end } }
 LUA
+	)"
 	cat >"${book}/_quarto.yml" <<'YAML'
 project:
   type: book
@@ -120,11 +128,7 @@ YAML
 	printf '# Preface {.unnumbered}\n\n## Unnumbered section\n' >"${book}/index.qmd"
 	printf '# Chapter\n\n## First\n\n### Deep\n\n## Second\n' >"${book}/chapter.qmd"
 	printf '# Appendix\n\n## Extra\n' >"${book}/appendix.qmd"
-	if ! (cd "${book}" && "${engine}" render >render.log 2>&1); then
-		cat "${book}/render.log"
-		check "book: ${engine} renders" false
-		continue
-	fi
+	render book "${engine}" "${book}" || continue
 	page="${book}/_book/chapter.html"
 	check "book: ${engine} chapter kind" has "${page}" '<div id="probe">chapter '
 	check "book: ${engine} first section" has "${page}" '<li class="kit-chapter-contents-level-1"><a href="#first">'
