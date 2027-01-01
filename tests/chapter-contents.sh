@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 #
-# book.sh - Test the chapter contents of a book page in a real render
+# chapter-contents.sh - Test the chapter contents in real renders
 #
-# Renders a small book with Quarto, and with q2 when it is on the PATH, and
-# reads the list that `chapter-header` gives for each page.
+# Renders a small book and a single document with Quarto, and with q2 when it
+# is on the PATH, and reads the lists that `chapter-header` gives.
 #
-# Usage: tests/book.sh <kit folder> <work folder>
+# Usage: tests/chapter-contents.sh <kit folder> <work folder>
 #
 # @license MIT
 # @copyright 2026 Mickaël Canouil
@@ -35,12 +35,59 @@ list() { grep -o '<div id="probe">.*' "$1" || true; }
 # shellcheck disable=SC2329 # `check` runs it by name.
 has() { grep -qF -- "$2" <<<"$(list "$1")"; }
 
+single() {
+	local engine="$1" dir="$2"
+	rm -rf "${dir:?}"
+	mkdir -p "${dir}"
+	cat >"${dir}/probe.lua" <<LUA
+local loader = dofile('${kit}/loader.lua')
+local chapter_header = loader.common('chapter-header')
+local ctx = { label = function() return 'In this chapter' end, stop = error }
+return { { Pandoc = function(doc)
+  doc.blocks = chapter_header.insert(doc.blocks, 2, ctx)
+  return doc
+end } }
+LUA
+	cat >"${dir}/report.qmd" <<'QMD'
+---
+title: Report
+number-sections: true
+format: html
+filters:
+  - path: probe.lua
+    at: post-quarto
+---
+
+# One
+
+## First
+
+### Deep
+
+# Two
+
+## Second
+QMD
+	if ! (cd "${dir}" && "${engine}" render report.qmd >render.log 2>&1); then
+		cat "${dir}/render.log"
+		check "report: ${engine} renders" false
+		return
+	fi
+	local page="${dir}/report.html"
+	check "report: ${engine} one list for each chapter" \
+		test "$(grep -o '<nav class="kit-chapter-contents"' "${page}" | wc -l | tr -d ' ')" = 2
+	check "report: ${engine} list of the first chapter" grep -qF 'aria-label="In this chapter, 1 One"' "${page}"
+	check "report: ${engine} nested section" \
+		grep -qF '<li class="kit-chapter-contents-level-2"><a href="#deep">' "${page}"
+}
+
 for engine in quarto q2; do
 	if ! command -v "${engine}" >/dev/null 2>&1; then
-		printf 'skip - book: %s is not on the PATH\n' "${engine}"
+		printf 'skip - chapter contents: %s is not on the PATH\n' "${engine}"
 		continue
 	fi
-	book="${work}/${engine}"
+	single "${engine}" "${work}/${engine}-report"
+	book="${work}/${engine}-book"
 	rm -rf "${book:?}"
 	mkdir -p "${book}"
 	cat >"${book}/probe.lua" <<LUA

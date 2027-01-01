@@ -111,4 +111,26 @@ cases['chapter-header-book-of-section-divs'] = function()
   equal(module.book(single, 1, ctx), nil, 'a page with its own numbered chapter')
 end
 
+cases['chapter-header-insert-in-section-divs'] = function()
+  local module = loader.common('chapter-header')
+  local result = module.insert(pandoc.Blocks({
+    section('one', heading(1, '1', 'One', ''),
+      section('a', heading(2, '1.1', 'A', ''), section('deep', heading(3, '1.1.1', 'Deep', '')))),
+    section('two', heading(1, '2', 'Two', ''), pandoc.Para({ pandoc.Str('x') })),
+    section('loose', heading(1, nil, 'Loose', '', { 'unnumbered' }), section('c', heading(2, '2.1', 'C', ''))),
+  }), 2, helpers.ctx(LABELS))
+  equal(#result, 3, 'sections stay as they are at the top')
+  local chapter = result[1]
+  equal(chapter.identifier, 'one', 'section kept')
+  equal(#chapter.content, 3, 'one list added to the chapter')
+  equal(chapter.content[2].t, 'RawBlock', 'list right after the chapter heading')
+  local html = chapter.content[2].text
+  contains(html, 'aria-label="In this chapter, 1 One"', 'list named after its chapter')
+  contains(html, 'id="kit-chapter-contents-one"', 'identifier of the section')
+  contains(html, '<li class="kit-chapter-contents-level-1"><a href="#a">', 'section listed')
+  contains(html, '<li class="kit-chapter-contents-level-2"><a href="#deep">', 'nested section listed')
+  equal(#result[2].content, 2, 'no list for a chapter with no section')
+  equal(#result[3].content, 2, 'no list for an unnumbered chapter')
+end
+
 return cases
