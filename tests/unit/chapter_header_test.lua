@@ -82,4 +82,33 @@ cases['chapter-header-book-kinds'] = function()
   equal(module.book(pandoc.Blocks({ heading(2, nil, 'A', 'a') }), 2, ctx), nil, 'no numbered section')
 end
 
+--- Answer a section as Quarto 2 gives it after its filters: a Div with the
+--- identifier, whose heading has none.
+--- @param id string
+--- @param header pandoc.Header
+--- @param ... pandoc.Block Blocks of the section
+--- @return pandoc.Div
+local function section(id, header, ...)
+  header.identifier = ''
+  return pandoc.Div({ header, ... }, pandoc.Attr(id, { 'section', 'level' .. header.level }))
+end
+
+cases['chapter-header-book-of-section-divs'] = function()
+  local module = loader.common('chapter-header')
+  local ctx = helpers.ctx(LABELS)
+  local page = module.book(pandoc.Blocks({
+    pandoc.Para({ pandoc.Str('x') }),
+    section('d', heading(2, '1.1', 'D', ''), section('deep', heading(3, '1.1.1', 'Deep', ''))),
+    section('e', heading(2, '1.2', 'E', '')),
+  }), 2, ctx)
+  equal(page.kind, 'chapter', 'kind from the sections')
+  contains(page.html, '<li class="kit-chapter-contents-level-1"><a href="#d">', 'identifier of the section')
+  contains(page.html, '<li class="kit-chapter-contents-level-2"><a href="#deep">', 'nested section')
+  contains(page.html, 'href="#e"', 'next section')
+  local appendix = module.book(pandoc.Blocks({ section('s', heading(2, 'A.1', 'S', '')) }), 1, ctx)
+  equal(appendix.kind, 'appendix', 'lettered sections')
+  local single = pandoc.Blocks({ section('o', heading(1, '1', 'One', '')) })
+  equal(module.book(single, 1, ctx), nil, 'a page with its own numbered chapter')
+end
+
 return cases

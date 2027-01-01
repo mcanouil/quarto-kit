@@ -141,6 +141,34 @@ function M.insert(blocks, depth, ctx)
   return result
 end
 
+--- Open the section wrappers that Quarto 2 puts around headings: each is a
+--- Div with the class `section`, which holds the identifier of its heading.
+--- Quarto 1 gives the headings themselves, which stay as they are.
+--- Engine status: workaround (q2).
+--- Reason: after its filters, Quarto 2 wraps each section in a Div and moves the identifier of the heading to it.
+--- Upstream: not filed
+--- Remove when: q2 gives filters the headings as Quarto 1 does.
+--- @param blocks pandoc.Blocks|pandoc.Block[]
+--- @param result pandoc.Blocks|nil Blocks answered so far
+--- @return pandoc.Blocks Blocks with each section heading before its content
+local function open_sections(blocks, result)
+  result = result or pandoc.Blocks({})
+  for _, block in ipairs(blocks) do
+    local heading = block.t == 'Div' and block.classes:includes('section') and block.content[1]
+    if heading and heading.t == 'Header' then
+      heading = heading:clone()
+      if heading.identifier == '' then
+        heading.identifier = block.identifier
+      end
+      result:insert(heading)
+      open_sections({ table.unpack(block.content, 2) }, result)
+    else
+      result:insert(block)
+    end
+  end
+  return result
+end
+
 --- Answer the kind of a book page: `chapter` when its sections are numbered,
 --- `appendix` when they are lettered, nil for a page with numbered level-1
 --- headings of its own (a single document) or with no numbered section.
@@ -169,6 +197,7 @@ end
 --- @return { kind: 'chapter'|'appendix', html: string|nil }|nil
 function M.book(blocks, depth, ctx)
   check_depth(depth, ctx)
+  blocks = open_sections(blocks)
   local kind = M.page_kind(blocks)
   if kind == nil then
     return nil

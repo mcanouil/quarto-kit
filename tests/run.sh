@@ -30,6 +30,7 @@ cp -R "${here}/unit" "${stage}/tests/unit"
 status=0
 "${here}/build.sh" || status=1
 "${here}/typst.sh" "${stage}/_extensions/kit/_vendor/quarto-kit" "${stage}/typst" || status=1
+"${here}/book.sh" "${stage}/_extensions/kit/_vendor/quarto-kit" "${stage}/book" || status=1
 
 # One process for each file, at most four at a time. Each writes to its own
 # log, so the lines of two files do not mix.
