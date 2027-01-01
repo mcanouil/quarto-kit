@@ -140,15 +140,17 @@ end
 
 --- Open the section wrappers, so the headings are as Quarto 1 gives them.
 --- @param blocks pandoc.Blocks|pandoc.Block[]
+--- @param from integer|nil Index of the first block to read, 1 by default
 --- @param result pandoc.Blocks|nil Blocks answered so far
 --- @return pandoc.Blocks Blocks with each section heading before its content
-local function open_sections(blocks, result)
+local function open_sections(blocks, from, result)
   result = result or pandoc.Blocks({})
-  for _, block in ipairs(blocks) do
+  for index = from or 1, #blocks do
+    local block = blocks[index]
     local heading = section_heading(block)
     if heading then
       result:insert(heading)
-      open_sections({ table.unpack(block.content, 2) }, result)
+      open_sections(block.content, 2, result)
     else
       result:insert(block)
     end
@@ -175,7 +177,7 @@ function M.insert(blocks, depth, ctx)
   for index, block in ipairs(blocks) do
     local wrapped = section_heading(block)
     if wrapped and opens_chapter(wrapped) then
-      local list = list_of(wrapped, open_sections(block.content), 2)
+      local list = list_of(wrapped, open_sections(block.content, 2), 1)
       if list then
         block = block:clone()
         block.content:insert(2, list)

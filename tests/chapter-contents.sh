@@ -95,10 +95,12 @@ QMD
 		grep -qF '<li class="kit-chapter-contents-level-2"><a href="#deep">' "${page}"
 }
 
-for engine in quarto q2; do
+# Run the checks of one engine, and answer whether all of them passed.
+checks() {
+	local engine="$1" book page
 	if ! command -v "${engine}" >/dev/null 2>&1; then
 		printf 'skip - chapter contents: %s is not on the PATH\n' "${engine}"
-		continue
+		return 0
 	fi
 	single "${engine}" "${work}/${engine}-report"
 	book="${work}/${engine}-book"
@@ -128,7 +130,7 @@ YAML
 	printf '# Preface {.unnumbered}\n\n## Unnumbered section\n' >"${book}/index.qmd"
 	printf '# Chapter\n\n## First\n\n### Deep\n\n## Second\n' >"${book}/chapter.qmd"
 	printf '# Appendix\n\n## Extra\n' >"${book}/appendix.qmd"
-	render book "${engine}" "${book}" || continue
+	render book "${engine}" "${book}" || return 1
 	page="${book}/_book/chapter.html"
 	check "book: ${engine} chapter kind" has "${page}" '<div id="probe">chapter '
 	check "book: ${engine} first section" has "${page}" '<li class="kit-chapter-contents-level-1"><a href="#first">'
@@ -136,6 +138,17 @@ YAML
 	check "book: ${engine} second section" has "${page}" 'href="#second"'
 	check "book: ${engine} appendix kind" has "${book}/_book/appendix.html" '<div id="probe">appendix '
 	check "book: ${engine} no list for an unnumbered page" test -z "$(list "${book}/_book/index.html")"
-done
+	return "${failed}"
+}
 
-exit "${failed}"
+# The engines run at the same time, each with its own log, printed in order.
+mkdir -p "${work}"
+checks quarto >"${work}/quarto.log" 2>&1 &
+quarto_job=$!
+checks q2 >"${work}/q2.log" 2>&1 &
+q2_job=$!
+status=0
+wait "${quarto_job}" || status=1
+wait "${q2_job}" || status=1
+cat "${work}/quarto.log" "${work}/q2.log"
+exit "${status}"

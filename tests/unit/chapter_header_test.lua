@@ -133,4 +133,21 @@ cases['chapter-header-insert-in-section-divs'] = function()
   equal(#result[3].content, 2, 'no list for an unnumbered chapter')
 end
 
+cases['chapter-header-leaves-a-section-in-a-div'] = function()
+  local module = loader.common('chapter-header')
+  local ctx = helpers.ctx(LABELS)
+  local boxed = function(...)
+    return pandoc.Div({ section(...) }, pandoc.Attr('', { 'box' }))
+  end
+  local page = module.book(pandoc.Blocks({
+    section('d', heading(2, '1.1', 'D', '')),
+    boxed('in', heading(2, '1.2', 'In', '')),
+  }), 2, ctx)
+  equal(page.html:find('href="#in"', 1, true), nil, 'section in a plain Div not listed')
+  local result = module.insert(pandoc.Blocks({
+    section('one', heading(1, '1', 'One', ''), boxed('in', heading(2, '1.1', 'In', ''))),
+  }), 2, ctx)
+  equal(#result[1].content, 2, 'no list for a chapter whose only section is in a plain Div')
+end
+
 return cases
