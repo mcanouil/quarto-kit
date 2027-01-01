@@ -450,7 +450,7 @@ local function meta_inlines(value)
   if #inlines == 0 then
     return nil
   end
-  return pandoc.MetaInlines(inlines)
+  return template.text(inlines)
 end
 
 --- Answer a text that the title slide partial puts in an HTML attribute, as
@@ -479,10 +479,10 @@ local MARKS = { 'corresponding', 'equal', 'deceased' }
 local function author_meta(author, index, full, ctx)
   local item = {
     index = pandoc.MetaString(tostring(index)),
-    name = pandoc.MetaString(author.name),
+    name = template.text(author.name),
   }
   if text_of(author.degrees) then
-    item.degrees = pandoc.MetaString(text_of(author.degrees))
+    item.degrees = template.text(text_of(author.degrees))
   end
   if text_of(author.photo) then
     item.photo = attribute_meta(author.photo)
@@ -495,7 +495,7 @@ local function author_meta(author, index, full, ctx)
     end
     if text_of(affiliation.name) then
       affiliations[#affiliations + 1] = {
-        name = pandoc.MetaString(text_of(affiliation.name)),
+        name = template.text(text_of(affiliation.name)),
         url = text_of(affiliation.url) and attribute_meta(text_of(affiliation.url)) or nil,
       }
     end
@@ -521,7 +521,7 @@ local function author_meta(author, index, full, ctx)
   local marks = {}
   for _, mark in ipairs(MARKS) do
     if author.marks and author.marks[mark] then
-      marks[#marks + 1] = pandoc.MetaString(ctx.label('kit-author-' .. mark))
+      marks[#marks + 1] = template.text(ctx.label('kit-author-' .. mark))
     end
   end
   if #marks > 0 then
@@ -568,8 +568,8 @@ function M.title_slide(meta, settings, ctx)
   end
   if settings.duration ~= nil and text_of(settings.duration.value) then
     data.duration = {
-      label = pandoc.MetaString(text_of(settings.duration.label) or ''),
-      value = pandoc.MetaString(text_of(settings.duration.value)),
+      label = template.text(text_of(settings.duration.label) or ''),
+      value = template.text(text_of(settings.duration.value)),
     }
   end
   local people = {}

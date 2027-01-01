@@ -38,6 +38,44 @@ cases['template-block-and-inline-are-strings-on-quarto-2'] = function()
   end)
 end
 
+cases['template-text-is-left-to-quarto-1-to-escape'] = function()
+  equal(pandoc.utils.stringify(template.text('A & <b>')), 'A & <b>', 'string')
+  local inlines = template.text(pandoc.MetaInlines({ pandoc.Emph({ pandoc.Str('e') }) }))
+  equal(inlines[1].t, 'Emph', 'inlines keep their formatting')
+end
+
+cases['template-text-is-escaped-on-quarto-2'] = function()
+  on_quarto_2(function()
+    equal(template.text('A & <b> "c"'), 'A &amp; &lt;b&gt; &quot;c&quot;', 'string')
+    equal(template.text(pandoc.Inlines({ pandoc.Str('<x>') })), '&lt;x&gt;', 'inlines')
+    local name = pandoc.Inlines({ pandoc.Emph({ pandoc.Str('A') }), pandoc.Space(), pandoc.Str('& B <c>') })
+    equal(template.text(name), 'A &amp; B &lt;c&gt;', 'emphasis is lost, and the text is escaped')
+  end)
+end
+
+cases['template-title-slide-text-on-quarto-2'] = function()
+  on_quarto_2(function()
+    local ctx = helpers.ctx({ ['kit-author-equal'] = 'Equal & <so>' })
+    local meta = { title = pandoc.MetaInlines(pandoc.Inlines('Short')) }
+    deck.title_slide(meta, {
+      kicker = 'K <k>',
+      rights = pandoc.Inlines('R & R'),
+      duration = { label = 'D <d>', value = '1 & 2' },
+      people = { { name = 'A & B <c>', degrees = '<d>', affiliations = { { name = 'X & Y' } }, marks = { equal = true } } },
+    }, ctx)
+    local data = meta['kit-title-slide']
+    local person = data.people[1]
+    equal(person.name, 'A &amp; B &lt;c&gt;', 'name')
+    equal(person.degrees, '&lt;d&gt;', 'degrees')
+    equal(person.affiliations[1].name, 'X &amp; Y', 'affiliation')
+    equal(person.marks[1], 'Equal &amp; &lt;so&gt;', 'mark')
+    equal(data.kicker, 'K &lt;k&gt;', 'kicker')
+    equal(data.rights, 'R &amp; R', 'rights')
+    equal(data.duration.label, 'D &lt;d&gt;', 'duration label')
+    equal(data.duration.value, '1 &amp; 2', 'duration value')
+  end)
+end
+
 cases['template-title-slide-on-quarto-2'] = function()
   on_quarto_2(function()
     local ctx = helpers.ctx({ ['kit-author-orcid-profile'] = 'ORCID profile for {name}' })
