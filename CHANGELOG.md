@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
+## 0.2.0 (2027-01-01)
+
 - fix: The "cite as" entry finds a `csl` file that Quarto 2 gives from the project root, instead of stopping the render. (#11)
 - fix: `typst-pdfua.fill_title` gives a PDF book its title on Quarto 2, so a bundle that calls it no longer stops the render on a missing title. (#11)
 - fix: A book chapter and each chapter of a single report list their sections on Quarto 2, where the lists were missing. (#12)
