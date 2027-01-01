@@ -14,6 +14,7 @@
 
 local loader = dofile((debug.getinfo(1, 'S').source:match('^@(.*[/\\])') or './') .. 'loader.lua')
 local str = loader.vendor('string')
+local template = loader.common('template')
 local slots = loader.common('slots')
 local text_of = loader.common('context').text
 
@@ -453,13 +454,13 @@ local function meta_inlines(value)
 end
 
 --- Answer a text that the title slide partial puts in an HTML attribute, as
---- raw HTML with `&`, `<`, `>` and the quotes escaped. Pandoc escapes a
+--- HTML with `&`, `<`, `>` and the quotes escaped. Pandoc escapes a
 --- metadata string for the text of an element, which leaves `"` as it is,
 --- so a quote would end the attribute.
 --- @param text string
---- @return pandoc.MetaInlines
+--- @return pandoc.MetaInlines|string
 local function attribute_meta(text)
-  return pandoc.MetaInlines({ pandoc.RawInline('html', str.escape_html(text)) })
+  return template.inline(str.escape_html(text))
 end
 
 --- @type string[] Author marks, in order, with the label of each.
@@ -563,7 +564,7 @@ function M.title_slide(meta, settings, ctx)
   data.kicker = meta_inlines(settings.kicker)
   data.rights = meta_inlines(settings.rights)
   if text_of(settings.logo) then
-    data.logo = pandoc.MetaBlocks({ pandoc.RawBlock('html', settings.logo) })
+    data.logo = template.block(settings.logo)
   end
   if settings.duration ~= nil and text_of(settings.duration.value) then
     data.duration = {

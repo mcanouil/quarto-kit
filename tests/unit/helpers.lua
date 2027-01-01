@@ -11,6 +11,10 @@ local loader = dofile(EXTENSIONS .. 'kit/_vendor/quarto-kit/loader.lua')
 
 local M = { loader = loader }
 
+-- The unit tests run outside a filter, which has no `quarto` global. A module
+-- that reads the engine sees Quarto 1.
+quarto = quarto or { version = pandoc.types.Version('99.9.9') }
+
 --- Answer the directory of a second copy of the core, vendored by another
 --- extension, with a trailing separator.
 --- @return string
